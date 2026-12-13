@@ -61,7 +61,7 @@ function anotarChat(m) {
         ts: Number(m.messageTimestamp) * 1000 || Date.now(),
     };
     const lista = Object.values(chats).sort((a, b) => b.ts - a.ts);
-    if (lista.length > 150) chats = Object.fromEntries(lista.slice(0, 150).map(c => [c.jid, c]));
+    if (lista.length > 80) chats = Object.fromEntries(lista.slice(0, 80).map(c => [c.jid, c]));
     clearTimeout(guardarChatsPronto);
     guardarChatsPronto = setTimeout(() => fs.writeFile(ARCHIVO_CHATS, JSON.stringify(chats), () => {}), 3000);
 }
@@ -106,6 +106,10 @@ async function conectar() {
         markOnlineOnConnect: false,
         syncFullHistory: false,
         qrTimeout: 60 * 1000,
+        // Menos RAM: no guarda historial ni pide vistas previas de links
+        shouldSyncHistoryMessage: () => false,
+        generateHighQualityLinkPreview: false,
+        emitOwnEvents: false,
     });
     sock = s;
     s.ev.on('creds.update', saveCreds);

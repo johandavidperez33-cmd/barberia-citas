@@ -17,12 +17,12 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=$DIR/servidor
-ExecStart=/bin/bash -c 'CLAVE=\$(cat clave.txt) exec node --max-old-space-size=64 --optimize-for-size bot.js'
+ExecStart=/bin/bash -c 'CLAVE=\$(cat clave.txt) exec node --max-old-space-size=40 --max-semi-space-size=1 --optimize-for-size bot.js'
 Restart=always
 RestartSec=5
-# Poca RAM: normalmente usa ~60-80 MB; si pasa de 150 MB se reinicia solo
-MemoryHigh=120M
-MemoryMax=150M
+# Poca RAM: usa ~90-100 MB (Node + la conexión de WhatsApp); si pasa de 160 MB se reinicia solo
+MemoryHigh=130M
+MemoryMax=160M
 Environment=PUERTO=8100
 
 [Install]
