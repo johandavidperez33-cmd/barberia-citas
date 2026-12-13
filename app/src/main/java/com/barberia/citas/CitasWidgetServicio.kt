@@ -37,18 +37,19 @@ class CitasWidgetServicio : RemoteViewsService() {
                 setTextViewText(R.id.wfHora, c.hora12.replace(" a. m.", "a").replace(" p. m.", "p"))
                 // ✓ hecha / ✕ cancelada: se distingue con símbolo, color y la palabra al lado
                 setTextViewText(R.id.wfCliente, when (c.estado) {
-                    Cita.LLEGO -> "✓ ${c.cliente}"; Cita.CANCELADA -> "✕ ${c.cliente}"; else -> c.cliente
+                    Cita.LLEGO -> "✓ ${c.cliente}"; Cita.CANCELADA -> android.text.SpannableString("✕ ${c.cliente}").apply { setSpan(android.text.style.StrikethroughSpan(), 2, length, 0) }; else -> c.cliente
                 })
                 setTextViewText(R.id.wfServicio, when (c.estado) {
                     Cita.LLEGO -> "Hecha"; Cita.CANCELADA -> "Cancelada"; else -> c.servicio
                 })
                 setTextColor(R.id.wfServicio, when (c.estado) {
-                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFF9A92A8.toInt()
+                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFF9A9A9A.toInt()
                 })
-                val tenue = c.estado != Cita.PENDIENTE
-                setTextColor(R.id.wfCliente, if (tenue) 0xFF9A92A8.toInt() else 0xFFF4F0FA.toInt())
+                setTextColor(R.id.wfCliente, when (c.estado) {
+                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFFFFFFFF.toInt()
+                })
                 setTextColor(R.id.wfHora, when (c.estado) {
-                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFFF3D98B.toInt()
+                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFFFFFFFF.toInt()
                 })
                 setOnClickFillInIntent(R.id.wfFila, Intent()) // tocar una cita abre la app
             }

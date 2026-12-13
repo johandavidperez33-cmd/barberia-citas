@@ -3,10 +3,10 @@
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:paddingTop="2dp" android:paddingBottom="2dp" android:gravity="center_vertical">
     <TextView android:id="@+id/wfHora" android:layout_width="42dp" android:layout_height="wrap_content"
-        android:textColor="#FF9BE6" android:textSize="11sp" android:textStyle="bold" />
+        android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
     <TextView android:id="@+id/wfCliente" android:layout_width="0dp" android:layout_weight="1"
-        android:layout_height="wrap_content" android:textColor="#F4F0FA" android:textSize="12sp"
+        android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="12sp"
         android:singleLine="true" android:ellipsize="end" />
     <TextView android:id="@+id/wfServicio" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#9A92A8" android:textSize="10sp" android:singleLine="true" />
+        android:textColor="#9A9A9A" android:textSize="10sp" android:singleLine="true" />
 </LinearLayout>

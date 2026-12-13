@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Botón principal: blanco liso, sencillo -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false">
         <shape><solid android:color="#3A3344" /><corners android:radius="14dp" /></shape>
     </item>
     <item android:state_pressed="true">
-        <shape><gradient android:angle="0" android:startColor="#8E5BD6" android:endColor="#7EF0FF" /><corners android:radius="14dp" /></shape>
+        <shape><solid android:color="#D6D2DC" /><corners android:radius="14dp" /></shape>
     </item>
     <item>
-        <shape><gradient android:angle="0" android:startColor="#FF7AD9" android:centerColor="#FF9BE6" android:endColor="#7EF0FF" /><corners android:radius="14dp" /></shape>
+        <shape><solid android:color="#F4F0FA" /><corners android:radius="14dp" /></shape>
     </item>
 </selector>

@@ -9,13 +9,13 @@
         <LinearLayout android:id="@+id/wCuerpo" android:layout_width="0dp" android:layout_weight="1"
             android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="✂ HOY" android:textColor="#E3A6FF" android:textSize="10sp"
+                android:text="✂ HOY" android:textColor="#9A9A9A" android:textSize="10sp"
                 android:letterSpacing="0.25" android:textStyle="bold" />
             <TextView android:id="@+id/wTotal" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#F4F0FA"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#FFFFFF"
                 android:textSize="13sp" android:textStyle="bold" />
             <TextView android:id="@+id/wProxima" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#9A92A8"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#9A9A9A"
                 android:textSize="11sp" android:singleLine="true" android:ellipsize="end" />
         </LinearLayout>
         <TextView android:id="@+id/wAgendar" android:layout_width="28dp" android:layout_height="28dp"
@@ -29,5 +29,5 @@
         android:layout_weight="1" android:divider="@null" />
     <TextView android:id="@+id/wVacio" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:gravity="center" android:text="Sin citas hoy ✂"
-        android:textColor="#9A92A8" android:textSize="11sp" />
+        android:textColor="#9A9A9A" android:textSize="11sp" />
 </LinearLayout>
