@@ -46,23 +46,33 @@ class NuevaCitaActivity : Activity() {
         findViewById<Button>(R.id.btnChats).setOnClickListener { elegirDeWhatsApp() }
     }
 
+    override fun onRequestPermissionsResult(code: Int, permisos: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, permisos, res)
+        if (code == 7) elegirDeWhatsApp(pedirPermiso = false)
+    }
+
     /** Busca el número en los contactos del celular y devuelve el nombre guardado ("" si no está). */
     private fun nombreEnContactos(numero: String): String {
         if (numero.isBlank() || checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return ""
-        return try {
-            val uri = android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode("+$numero"))
-            contentResolver.query(uri, arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use {
+        val formas = listOf("+$numero", numero, numero.removePrefix("57")).distinct()
+        for (f in formas) try {
+            val uri = android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(f))
+            val n = contentResolver.query(uri, arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0) ?: "" else ""
             } ?: ""
-        } catch (_: Exception) { "" }
+            if (n.isNotBlank()) return n
+        } catch (_: Exception) { }
+        return ""
     }
 
-    private fun elegirDeWhatsApp() {
+    private fun elegirDeWhatsApp(pedirPermiso: Boolean = true) {
         val a = Ajustes(this)
         if (a.clave.isBlank()) return aviso("Primero conecta el bot en ⚙️ Ajustes")
         // Para mostrar el nombre con el que tienes guardada a la persona en tus contactos
-        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+        if (pedirPermiso && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.READ_CONTACTS), 7)
+            return // al responder el permiso se vuelve a abrir la lista (ver onRequestPermissionsResult)
+        }
         aviso("Buscando chats…")
         Thread {
             val lista = try { Envio.chats(a) } catch (e: Exception) { null }

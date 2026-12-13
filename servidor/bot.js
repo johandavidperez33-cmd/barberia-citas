@@ -65,6 +65,7 @@ function anotarContactos(lista) {
     clearTimeout(guardarContactosPronto);
     guardarContactosPronto = setTimeout(() => fs.writeFile(ARCHIVO_CONTACTOS, JSON.stringify(contactos), () => {}), 3000);
 }
+let ultimaAgenda = 0;
 const esChatPrivado = jid => /@(s\.whatsapp\.net|lid)$/.test(jid || '');
 function anotarChat(m) {
     const jid = m.key?.remoteJid || '';
@@ -138,6 +139,13 @@ async function conectar() {
         if (connection === 'open') {
             conectado = true;
             console.log(`✅ WhatsApp de la barbería conectado: ${soloDigitos(s.user?.id?.split(':')[0])}`);
+            // 📇 Pide a WhatsApp la agenda de contactos (nombres guardados). Máx. 1 vez cada 6 horas.
+            setTimeout(async () => {
+                if (s !== sock || Date.now() - ultimaAgenda < 6 * 60 * 60 * 1000) return;
+                ultimaAgenda = Date.now();
+                try { await s.resyncAppState(['critical_unblock_low'], true); console.log(`📇 Contactos con nombre: ${Object.keys(contactos).length}`); }
+                catch (e) { console.error('No se pudo leer la agenda:', e.message); ultimaAgenda = 0; }
+            }, 8000);
         }
         if (connection === 'close') {
             conectado = false;
