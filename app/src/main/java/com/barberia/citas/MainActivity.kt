@@ -83,7 +83,7 @@ class MainActivity : Activity() {
         }.show()
     }
 
-    /** Lo manda el bot (WhatsApp de Asuna o SMS); si no se puede, abre WhatsApp con el texto listo. */
+    /** Lo manda el bot (WhatsApp de la barbería o SMS); si no se puede, abre WhatsApp con el texto listo. */
     private fun mandar(c: Cita, texto: String) {
         Thread {
             val como = Envio.enviar(this, c.telefono, texto)
