@@ -68,6 +68,12 @@ function anotarContactos(lista) {
 let ultimaAgenda = 0;
 let errorAgenda = 'todavía no se ha leído';
 const esChatPrivado = jid => /@(s\.whatsapp\.net|lid)$/.test(jid || '');
+// ¿Es el número de la propia barbería? (sus otros dispositivos mandan avisos internos que no son chats)
+const esMiMismo = jid => {
+    const u = sock?.user; if (!u || !jid) return false;
+    const base = j => String(j || '').split(':')[0].split('@')[0];
+    return [u.id, u.lid].some(j => j && base(j) === base(jid));
+};
 function anotarChat(m) {
     const jid = m.key?.remoteJid || '';
     if (!/@(s\.whatsapp\.net|lid)$/.test(jid)) return;
@@ -75,7 +81,13 @@ function anotarChat(m) {
     const alt = [jid, m.key?.remoteJidAlt, m.key?.senderPn].find(j => /@s\.whatsapp\.net$/.test(j || '')) || '';
     const numero = soloDigitos(alt.split('@')[0]);
     const previo = chats[jid] || {};
-    const texto = m.message?.conversation || m.message?.extendedTextMessage?.text || previo.texto || '';
+    // Solo mensajes de verdad: los avisos internos de WhatsApp (sin texto ni foto/audio…) no cuentan como chat
+    const tipos = Object.keys(m.message || {}).filter(k => !/^(protocolMessage|senderKeyDistributionMessage|reactionMessage|messageContextInfo|pollUpdateMessage|keepInChatMessage)$/.test(k));
+    if (!tipos.length) return;
+    if (esMiMismo(jid)) return; // el propio WhatsApp de la barbería
+    const texto = m.message?.conversation || m.message?.extendedTextMessage?.text
+        || (m.message?.imageMessage && '📷 Foto') || (m.message?.audioMessage && '🎤 Audio')
+        || (m.message?.videoMessage && '🎥 Video') || (m.message?.stickerMessage && 'Sticker') || previo.texto || '';
     chats[jid] = {
         jid, numero: numero || previo.numero || '',
         nombre: (!m.key?.fromMe && m.pushName) || previo.nombre || '',
@@ -250,7 +262,7 @@ http.createServer(async (req, res) => {
         if (req.method === 'GET' && ruta === '/textos') return json(res, 200, textos);
         if (req.method === 'GET' && ruta === '/chats') {
             // Solo chats privados (nunca grupos). "guardado" = nombre en la agenda; vacío = no está agregado
-            const lista = Object.values(chats).filter(c => esChatPrivado(c.jid)).sort((a, b) => b.ts - a.ts).slice(0, 60)
+            const lista = Object.values(chats).filter(c => esChatPrivado(c.jid) && !esMiMismo(c.jid) && (c.texto || c.numero || c.nombre)).sort((a, b) => b.ts - a.ts).slice(0, 60)
                 .map(c => ({ ...c, guardado: contactos[c.jid] || (c.numero && contactos[c.numero + '@s.whatsapp.net']) || '' }));
             return json(res, 200, { chats: lista });
         }
