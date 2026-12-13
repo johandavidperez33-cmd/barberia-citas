@@ -22,7 +22,7 @@ class CitasWidget : AppWidgetProvider() {
             val prox = hoy.firstOrNull { it.estado == Cita.PENDIENTE && it.hora >= ahora }
 
             val v = RemoteViews(ctx.packageName, R.layout.widget_citas)
-            v.setTextViewText(R.id.wTotal, "💈 Hoy: ${activas.size} citas")
+            v.setTextViewText(R.id.wTotal, if (activas.size == 1) "1 cita" else "${activas.size} citas")
             v.setTextViewText(R.id.wProxima, prox?.let { "Próxima: ${it.hora} · ${it.cliente}" } ?: "Sin citas pendientes")
 
             val abrirApp = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),

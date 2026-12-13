@@ -12,9 +12,9 @@
     <application
         android:allowBackup="true"
         android:usesCleartextTraffic="true"
-        android:icon="@drawable/ic_tijeras"
+        android:icon="@drawable/ic_app"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.Material.Light.DarkActionBar">
+        android:theme="@style/Tema.Barberia">
 
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

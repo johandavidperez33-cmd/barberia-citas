@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.Barberia" parent="android:Theme.Material">
+        <item name="android:colorPrimary">@color/negro</item>
+        <item name="android:colorPrimaryDark">@color/negro</item>
+        <item name="android:colorAccent">@color/dorado</item>
+        <item name="android:colorControlNormal">@color/dorado_oscuro</item>
+        <item name="android:windowBackground">@drawable/fondo_app</item>
+        <item name="android:statusBarColor">@color/negro</item>
+        <item name="android:navigationBarColor">@color/negro</item>
+        <item name="android:textColorPrimary">@color/texto</item>
+        <item name="android:textColorSecondary">@color/suave</item>
+        <item name="android:textColor">@color/texto</item>
+        <item name="android:textColorHint">@color/suave</item>
+        <item name="android:actionBarStyle">@style/Barra</item>
+        <item name="android:buttonStyle">@style/Boton</item>
+        <item name="android:editTextStyle">@style/Campo</item>
+        <item name="android:switchStyle">@style/Interruptor</item>
+        <item name="android:alertDialogTheme">@style/Dialogo</item>
+        <item name="android:datePickerDialogTheme">@style/Dialogo</item>
+        <item name="android:timePickerDialogTheme">@style/Dialogo</item>
+        <item name="android:listDivider">@android:color/transparent</item>
+    </style>
+
+    <style name="Barra" parent="android:Widget.Material.ActionBar">
+        <item name="android:background">@color/negro</item>
+        <item name="android:titleTextStyle">@style/BarraTitulo</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+    <style name="BarraTitulo" parent="android:TextAppearance.Material.Widget.ActionBar.Title">
+        <item name="android:textColor">@color/dorado</item>
+        <item name="android:letterSpacing">0.12</item>
+    </style>
+
+    <style name="Boton" parent="android:Widget.Material.Button">
+        <item name="android:background">@drawable/btn_dorado</item>
+        <item name="android:textColor">@color/negro</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+    <!-- Botón secundario: contorno dorado -->
+    <style name="BotonBorde" parent="Boton">
+        <item name="android:background">@drawable/btn_borde</item>
+        <item name="android:textColor">@color/dorado</item>
+    </style>
+
+    <style name="Campo" parent="android:Widget.Material.EditText">
+        <item name="android:background">@drawable/campo</item>
+        <item name="android:textColor">@color/texto</item>
+        <item name="android:textColorHint">@color/suave</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+
+    <style name="Interruptor" parent="android:Widget.Material.CompoundButton.Switch">
+        <item name="android:textColor">@color/texto</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <style name="Dialogo" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/dorado</item>
+        <item name="android:colorPrimary">@color/dorado</item>
+        <item name="android:windowBackground">@drawable/dialogo</item>
+        <item name="android:textColorPrimary">@color/texto</item>
+        <item name="android:textColor">@color/texto</item>
+    </style>
+</resources>

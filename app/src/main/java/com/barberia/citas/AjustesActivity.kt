@@ -18,7 +18,7 @@ class AjustesActivity : Activity() {
         title = "Ajustes"
         val a = Ajustes(this)
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 24, 32, 24) }
-        fun etiqueta(t: String) = raiz.addView(TextView(this).apply { text = t; setPadding(0, 24, 0, 4); textSize = 15f })
+        fun etiqueta(t: String) = raiz.addView(TextView(this).apply { text = t; setPadding(0, 28, 0, 6); textSize = 14f; setTextColor(getColor(R.color.dorado_claro)) })
         fun campo(v: String, tipo: Int = InputType.TYPE_CLASS_TEXT) =
             EditText(this).apply { setText(v); inputType = tipo }.also { raiz.addView(it) }
 

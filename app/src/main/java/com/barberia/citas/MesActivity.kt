@@ -42,12 +42,12 @@ class MesActivity : Activity() {
                 pintar()
             } else numero.error = "Escribe un número del 1 al 12"
         }
-        val ant = Button(this).apply { text = "◀"; setOnClickListener { mes = mes.minusMonths(1); pintar() } }
-        val sig = Button(this).apply { text = "▶"; setOnClickListener { mes = mes.plusMonths(1); pintar() } }
+        val ant = Button(this, null, 0, R.style.BotonBorde).apply { text = "◀"; setOnClickListener { mes = mes.minusMonths(1); pintar() } }
+        val sig = Button(this, null, 0, R.style.BotonBorde).apply { text = "▶"; setOnClickListener { mes = mes.plusMonths(1); pintar() } }
         fila.addView(ant); fila.addView(numero); fila.addView(ir); fila.addView(sig)
         raiz.addView(fila)
 
-        titulo = TextView(this).apply { textSize = 20f; gravity = Gravity.CENTER; setPadding(0, 16, 0, 16) }
+        titulo = TextView(this).apply { textSize = 24f; gravity = Gravity.CENTER; setPadding(0, 24, 0, 24); typeface = android.graphics.Typeface.SERIF; setTextColor(getColor(R.color.dorado)) }
         raiz.addView(titulo)
         grilla = GridLayout(this).apply { columnCount = 7 }
         raiz.addView(grilla)
@@ -61,14 +61,15 @@ class MesActivity : Activity() {
         grilla.removeAllViews()
         val db = Db(this)
         val ancho = (resources.displayMetrics.widthPixels - 48) / 7
-        listOf("L", "M", "M", "J", "V", "S", "D").forEach { grilla.addView(celda(it, ancho, Color.GRAY)) }
+        listOf("L", "M", "M", "J", "V", "S", "D").forEach { grilla.addView(celda(it, ancho, 0).apply { setTextColor(getColor(R.color.dorado)); textSize = 12f }) }
         repeat(mes.atDay(1).dayOfWeek.value - 1) { grilla.addView(celda("", ancho, 0)) }
         val hoy = LocalDate.now()
         for (d in 1..mes.lengthOfMonth()) {
             val fecha = mes.atDay(d)
             val n = db.delDia(fecha.toString()).count { it.estado != Cita.CANCELADA }
-            val v = celda(if (n > 0) "$d\n💈$n" else "$d", ancho, if (n > 0) Color.rgb(255, 224, 178) else 0)
-            if (fecha == hoy) v.setTypeface(null, android.graphics.Typeface.BOLD)
+            val v = celda(if (n > 0) "$d\n● $n" else "$d", ancho, 0)
+            if (n > 0) { v.setBackgroundResource(R.drawable.dia_con_citas); v.setTextColor(getColor(R.color.dorado_claro)) }
+            if (fecha == hoy) { v.setTypeface(null, android.graphics.Typeface.BOLD); v.setTextColor(getColor(R.color.dorado)) }
             v.setOnClickListener { setResult(RESULT_OK, Intent().putExtra("fecha", fecha.toString())); finish() }
             grilla.addView(v)
         }
@@ -76,7 +77,7 @@ class MesActivity : Activity() {
 
     private fun celda(t: String, ancho: Int, fondo: Int) = TextView(this).apply {
         text = t; gravity = Gravity.CENTER; minHeight = ancho
-        layoutParams = GridLayout.LayoutParams().apply { width = ancho }
+        layoutParams = GridLayout.LayoutParams().apply { width = ancho - 6; setMargins(3, 3, 3, 3) }
         if (fondo != 0) setBackgroundColor(fondo)
     }
 }

@@ -26,11 +26,11 @@ class NuevaCitaActivity : Activity() {
 
         val servicios = resources.getStringArray(R.array.servicios)
         findViewById<Spinner>(R.id.spServicio).adapter =
-            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, servicios)
+            ArrayAdapter(this, R.layout.item_servicio, servicios)
 
         val btnFecha = findViewById<Button>(R.id.btnFecha)
         val btnHora = findViewById<Button>(R.id.btnHora)
-        fun pintar() { btnFecha.text = "📅 $fecha"; btnHora.text = "🕒 ${hora.toString().take(5)}" }
+        fun pintar() { btnFecha.text = "📅  $fecha"; btnHora.text = "🕒  ${hora.toString().take(5)}" }
         pintar()
         btnFecha.setOnClickListener {
             DatePickerDialog(this, { _, y, m, d -> fecha = LocalDate.of(y, m + 1, d); pintar() },

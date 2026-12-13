@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 🎨 Tema premium: negro + dorado -->
+<resources>
+    <color name="negro">#0B0B0C</color>
+    <color name="panel">#161517</color>
+    <color name="panel2">#1F1D1A</color>
+    <color name="borde">#3A3122</color>
+    <color name="dorado">#D4AF37</color>
+    <color name="dorado_claro">#F3D98B</color>
+    <color name="dorado_oscuro">#9C7A1F</color>
+    <color name="texto">#F4EFE4</color>
+    <color name="suave">#9C9482</color>
+    <color name="verde">#6FCF97</color>
+    <color name="rojo">#EB5757</color>
+</resources>

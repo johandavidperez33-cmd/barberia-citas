@@ -6,7 +6,6 @@ import android.app.AlarmManager
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -62,10 +61,10 @@ class MainActivity : Activity() {
 
     private fun cargar() {
         citas = db.delDia(dia.toString())
-        val hoy = if (dia == LocalDate.now()) "Hoy, " else ""
-        findViewById<TextView>(R.id.txtDia).text = hoy + dia.format(formato)
+        val hoy = if (dia == LocalDate.now()) "Hoy · " else ""
+        findViewById<TextView>(R.id.txtDia).text = hoy + dia.format(formato).replaceFirstChar { it.uppercase() }
         val pend = citas.count { it.estado == Cita.PENDIENTE }
-        findViewById<TextView>(R.id.txtResumen).text = "${citas.size} citas · $pend pendientes"
+        findViewById<TextView>(R.id.txtResumen).text = "✦  ${citas.size} citas  ·  $pend pendientes"
         findViewById<ListView>(R.id.lista).adapter = Adaptador()
         Bot.actualizarWidget(this)
     }
@@ -121,12 +120,12 @@ class MainActivity : Activity() {
             vista.findViewById<TextView>(R.id.itemCliente).text = c.cliente
             vista.findViewById<TextView>(R.id.itemDetalle).text = "${c.servicio} · ${c.telefono}"
             val estado = vista.findViewById<TextView>(R.id.itemEstado)
-            estado.text = c.estado
-            estado.setTextColor(when (c.estado) {
-                Cita.LLEGO -> Color.rgb(46, 125, 50)
-                Cita.CANCELADA -> Color.rgb(198, 40, 40)
-                else -> Color.rgb(230, 120, 0)
-            })
+            estado.text = c.estado.replaceFirstChar { it.uppercase() }
+            estado.setTextColor(getColor(when (c.estado) {
+                Cita.LLEGO -> R.color.verde
+                Cita.CANCELADA -> R.color.rojo
+                else -> R.color.dorado
+            }))
             return vista
         }
     }
