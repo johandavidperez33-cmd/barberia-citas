@@ -7,7 +7,7 @@ class Ajustes(ctx: Context) {
     private val p = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
 
     var servidor: String
-        get() = p.getString("servidor2", "http://64.205.78.51:8100")!!
+        get() = p.getString("servidor2", "https://barberia.64-205-78-51.sslip.io")!!
         set(v) = p.edit().putString("servidor2", v.trim().trimEnd('/')).apply()
     var clave: String
         get() = p.getString("clave2", "")!!
