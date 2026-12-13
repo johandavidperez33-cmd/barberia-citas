@@ -38,12 +38,38 @@ class AjustesActivity : Activity() {
         etiqueta("⏰ Recordatorio: minutos antes de la cita (0 = no mandar)")
         val rec = campo("${a.recordatorio}", InputType.TYPE_CLASS_NUMBER)
         val multilinea = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+
+        /** Botón "💾 Guardar" debajo de cada mensaje: guarda solo ese texto. alBot = también lo manda al bot. */
+        fun botonGuardar(alBot: Boolean = false, guardarTexto: () -> Unit) {
+            raiz.addView(Button(this, null, 0, R.style.BotonBorde).apply {
+                text = "💾 Guardar"
+                tag = "guardar_mensaje"
+                textSize = 14f
+                minHeight = 0
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, (40 * resources.displayMetrics.density).toInt(),
+                ).apply { gravity = android.view.Gravity.END; topMargin = (4 * resources.displayMetrics.density).toInt() }
+                setOnClickListener {
+                    guardarTexto()
+                    if (!alBot) { Toast.makeText(context, "✅ Mensaje guardado", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                    val app = applicationContext
+                    Thread {
+                        val r = try { Envio.guardarTextos(a); "✅ Mensaje guardado (también en el bot)" }
+                        catch (e: Exception) { "Guardado en el celular. El bot no lo recibió: ${e.message}" }
+                        runOnUiThread { Toast.makeText(app, r, Toast.LENGTH_LONG).show() }
+                    }.start()
+                }
+            })
+        }
         etiqueta("✅ Mensaje de cita agendada")
         val tAge = campo(a.textoAgendada, multilinea)
+        botonGuardar { a.textoAgendada = tAge.text.toString().ifBlank { Ajustes.AGENDADA } }
         etiqueta("❌ Mensaje de cita cancelada\nPuedes usar {cliente} {servicio} {fecha} {hora}")
         val tCan = campo(a.textoCancelada, multilinea)
+        botonGuardar { a.textoCancelada = tCan.text.toString().ifBlank { Ajustes.CANCELADA } }
         etiqueta("⏰ Mensaje de recordatorio")
         val tRec = campo(a.textoRecordatorio, multilinea)
+        botonGuardar { a.textoRecordatorio = tRec.text.toString().ifBlank { Ajustes.RECORDATORIO } }
 
         etiqueta("✅ Mensajes activos (apaga los que no quieras)")
         val interruptores = listOf(
@@ -57,8 +83,10 @@ class AjustesActivity : Activity() {
         etiqueta("🤖 Respuestas automáticas (el bot contesta solo cuando el cliente escribe)")
         etiqueta("💲 Precios (cuando escriben \"precios\", \"cuánto\"…)")
         val tPre = campo(a.textoPrecios, multilinea)
+        botonGuardar(alBot = true) { a.textoPrecios = tPre.text.toString().ifBlank { Ajustes.PRECIOS } }
         etiqueta("🕒 Horarios (cuando escriben \"horarios\", \"abren\"…)")
         val tHor = campo(a.textoHorarios, multilinea)
+        botonGuardar(alBot = true) { a.textoHorarios = tHor.text.toString().ifBlank { Ajustes.HORARIOS } }
 
         fun guardar() {
             interruptores.forEach { (clave, sw) -> a.activar(clave, sw.isChecked) }
@@ -133,7 +161,7 @@ class AjustesActivity : Activity() {
         val sep = (12 * resources.displayMetrics.density).toInt()
         for (i in 0 until raiz.childCount) {
             val v = raiz.getChildAt(i)
-            if (v is Button) v.layoutParams = LinearLayout.LayoutParams(
+            if (v is Button && v.tag != "guardar_mensaje") v.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = sep }
         }
