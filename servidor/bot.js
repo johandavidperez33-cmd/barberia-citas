@@ -144,7 +144,11 @@ async function conectar() {
             setTimeout(async () => {
                 if (s !== sock || Date.now() - ultimaAgenda < 6 * 60 * 60 * 1000) return;
                 ultimaAgenda = Date.now();
-                try { await s.resyncAppState(['critical_unblock_low'], true); errorAgenda = ''; console.log(`📇 Contactos con nombre: ${Object.keys(contactos).length}`); }
+                try {
+                    // Se borra la versión guardada para que WhatsApp mande la agenda COMPLETA (no solo cambios nuevos)
+                    await state.keys.set({ 'app-state-sync-version': { critical_unblock_low: null } });
+                    await s.resyncAppState(['critical_unblock_low'], true);
+                    errorAgenda = Object.keys(contactos).length ? '' : 'WhatsApp no mandó nombres'; console.log(`📇 Contactos con nombre: ${Object.keys(contactos).length}`); }
                 catch (e) { errorAgenda = e.message; console.error('No se pudo leer la agenda:', e.message); ultimaAgenda = 0; }
             }, 8000);
         }
