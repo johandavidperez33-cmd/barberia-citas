@@ -90,6 +90,7 @@ object Bot {
 
     /** Número para WhatsApp: si tiene 10 dígitos le pone el 57 de Colombia. */
     fun numeroWhatsApp(tel: String): String {
+        if ("@" in tel) return tel.trim() // chat elegido de WhatsApp (ej: "123@lid"): se manda tal cual
         val d = tel.filter { it.isDigit() }
         return if (d.length == 10) "57$d" else d
     }

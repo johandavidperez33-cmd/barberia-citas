@@ -39,6 +39,9 @@ object Envio {
             .put("preciosActivo", a.activo(Ajustes.PRECIOS_ON)).put("horariosActivo", a.activo(Ajustes.HORARIOS_ON)), a.clave)
     }
 
+    /** Chats recientes del WhatsApp de la barbería (para elegir al cliente). */
+    fun chats(a: Ajustes): org.json.JSONArray = pedir("${a.servidor}/chats", null, a.clave).optJSONArray("chats") ?: org.json.JSONArray()
+
     /** ¿Está conectado el WhatsApp de la barbería? */
     fun estado(a: Ajustes): JSONObject = pedir("${a.servidor}/estado", null, a.clave)
 

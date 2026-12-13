@@ -3,9 +3,7 @@ package com.barberia.citas
 import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
-import android.content.Intent
 import android.os.Bundle
-import android.provider.ContactsContract
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -43,31 +41,36 @@ class NuevaCitaActivity : Activity() {
                 hora.hour, hora.minute, true).show()
         }
         findViewById<Button>(R.id.btnGuardar).setOnClickListener { guardar() }
-        // 📇 Elegir de los contactos (celular + Gmail; los de WhatsApp son los mismos). No necesita permiso.
-        findViewById<Button>(R.id.btnContacto).setOnClickListener {
-            try {
-                startActivityForResult(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), ELEGIR_CONTACTO)
-            } catch (e: Exception) { aviso("No se pudo abrir los contactos") }
-        }
+        // 💬 Elegir al cliente de los chats recientes del WhatsApp de la barbería (aunque no esté en contactos)
+        findViewById<Button>(R.id.btnChats).setOnClickListener { elegirDeWhatsApp() }
     }
 
-    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
-        super.onActivityResult(req, res, data)
-        val uri = data?.data
-        if (req != ELEGIR_CONTACTO || res != RESULT_OK || uri == null) return
-        try {
-            contentResolver.query(uri, arrayOf(
-                ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-            ), null, null, null)?.use { c ->
-                if (!c.moveToFirst()) return
-                findViewById<EditText>(R.id.edTelefono).setText(c.getString(0)?.filter { it.isDigit() || it == '+' } ?: "")
-                val nombre = findViewById<EditText>(R.id.edCliente)
-                if (nombre.text.isBlank()) nombre.setText(c.getString(1) ?: "")
+    private fun elegirDeWhatsApp() {
+        val a = Ajustes(this)
+        if (a.clave.isBlank()) return aviso("Primero conecta el bot en ⚙️ Ajustes")
+        aviso("Buscando chats…")
+        Thread {
+            val lista = try { Envio.chats(a) } catch (e: Exception) { null }
+            runOnUiThread {
+                if (lista == null) return@runOnUiThread aviso("No se pudo leer el WhatsApp. ¿Está conectado el bot?")
+                if (lista.length() == 0) return@runOnUiThread aviso("Todavía no hay chats. Aparecen cuando te escriben.")
+                val chats = (0 until lista.length()).map { lista.getJSONObject(it) }
+                val textos = chats.map { c ->
+                    val nombre = c.optString("nombre").ifBlank { "Sin nombre" }
+                    val num = c.optString("numero").let { if (it.isNotBlank()) "+$it" else "número oculto" }
+                    "$nombre · $num\n“${c.optString("texto").take(50)}”"
+                }.toTypedArray()
+                android.app.AlertDialog.Builder(this).setTitle("💬 Chats de WhatsApp").setItems(textos) { _, i ->
+                    val c = chats[i]
+                    // Si WhatsApp oculta el número, se guarda el chat (sirve igual para mandarle los mensajes)
+                    findViewById<EditText>(R.id.edTelefono).setText(c.optString("numero").ifBlank { c.optString("jid") })
+                    val nombre = findViewById<EditText>(R.id.edCliente)
+                    if (nombre.text.isBlank()) nombre.setText(c.optString("nombre"))
+                }.show()
             }
-        } catch (e: Exception) { aviso("No se pudo leer el contacto") }
+        }.start()
     }
 
-    companion object { private const val ELEGIR_CONTACTO = 31 }
 
     private fun guardar() {
         val cliente = findViewById<EditText>(R.id.edCliente).text.toString().trim()

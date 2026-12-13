@@ -9,6 +9,7 @@
 //   POST /codigo   {"numero":"573001234567"} → código para vincular el WhatsApp de la barbería
 //   GET  /estado                               → {"conectado":true,"numero":"57..."}
 //   POST /mensaje  {"numero":"57...","texto":"..."} → manda el mensaje
+//   GET  /chats                                → chats privados recientes (para elegir cliente en la app)
 //   POST /textos   {"precios":"...","horarios":"...","preciosActivo":true,"horariosActivo":true} → respuestas automáticas
 //
 // Se configura con variables: CLAVE (obligatoria) y PUERTO (por defecto 8100).
@@ -40,6 +41,31 @@ const PALABRAS = {
     precios: /\b(precio|precios|cuanto|valor|cuesta|cobran|tarifa|servicios)\b/,
     horarios: /\b(horario|horarios|abren|cierran|atienden|abierto|hora de atencion)\b/,
 };
+// ---------- Chats recientes (para que la app elija al cliente sin escribir el número) ----------
+const ARCHIVO_CHATS = path.join(__dirname, 'chats.json');
+let chats = {};
+try { chats = JSON.parse(fs.readFileSync(ARCHIVO_CHATS, 'utf8')) || {}; } catch { chats = {}; }
+let guardarChatsPronto = null;
+function anotarChat(m) {
+    const jid = m.key?.remoteJid || '';
+    if (!/@(s\.whatsapp\.net|lid)$/.test(jid)) return;
+    // Número real: si WhatsApp manda un "lid" (id oculto), el número viene aparte en remoteJidAlt
+    const alt = [jid, m.key?.remoteJidAlt, m.key?.senderPn].find(j => /@s\.whatsapp\.net$/.test(j || '')) || '';
+    const numero = soloDigitos(alt.split('@')[0]);
+    const previo = chats[jid] || {};
+    const texto = m.message?.conversation || m.message?.extendedTextMessage?.text || previo.texto || '';
+    chats[jid] = {
+        jid, numero: numero || previo.numero || '',
+        nombre: (!m.key?.fromMe && m.pushName) || previo.nombre || '',
+        texto: String(texto).slice(0, 80),
+        ts: Number(m.messageTimestamp) * 1000 || Date.now(),
+    };
+    const lista = Object.values(chats).sort((a, b) => b.ts - a.ts);
+    if (lista.length > 150) chats = Object.fromEntries(lista.slice(0, 150).map(c => [c.jid, c]));
+    clearTimeout(guardarChatsPronto);
+    guardarChatsPronto = setTimeout(() => fs.writeFile(ARCHIVO_CHATS, JSON.stringify(chats), () => {}), 3000);
+}
+
 const ultima = new Map(); // `${chat}:${tipo}` → cuándo se respondió (para no repetir)
 const ESPERA = { precios: 2 * 60 * 1000, horarios: 2 * 60 * 1000 };
 const normalizar = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -102,8 +128,15 @@ async function conectar() {
     });
     // Respuestas automáticas: precios y horarios (solo mensajes nuevos)
     s.ev.on('messages.upsert', ({ messages, type }) => {
-        if (type !== 'notify' || s !== sock) return;
-        for (const m of messages) responder(m).catch(() => {});
+        if (s !== sock) return;
+        for (const m of messages) {
+            try { anotarChat(m); } catch {}
+            if (type === 'notify') responder(m).catch(() => {});
+        }
+    });
+    // Al vincular, WhatsApp manda los chats recientes: se anotan para la lista de la app
+    s.ev.on('messaging-history.set', ({ messages }) => {
+        for (const m of messages || []) { try { anotarChat(m); } catch {} }
     });
 }
 
@@ -119,10 +152,11 @@ async function pedirCodigo(numero) {
 }
 
 async function mandar(numero, texto) {
-    const n = soloDigitos(numero);
-    if (n.length < 7) throw new Error('Número no válido.');
+    // Puede venir un número o un chat completo (ej: "123@lid" elegido desde la lista de chats)
+    const destino = /@(s\.whatsapp\.net|lid)$/.test(String(numero || '')) ? String(numero) : `${soloDigitos(numero)}@s.whatsapp.net`;
+    if (soloDigitos(destino.split('@')[0]).length < 7) throw new Error('Número no válido.');
     if (!conectado || !sock) throw new Error('El WhatsApp de la barbería no está conectado.');
-    await sock.sendMessage(`${n}@s.whatsapp.net`, { text: String(texto || '').slice(0, 4000) });
+    await sock.sendMessage(destino, { text: String(texto || '').slice(0, 4000) });
 }
 
 // ---------- Servidor web para la app ----------
@@ -173,6 +207,9 @@ http.createServer(async (req, res) => {
             return json(res, 200, { ok: true });
         }
         if (req.method === 'GET' && ruta === '/textos') return json(res, 200, textos);
+        if (req.method === 'GET' && ruta === '/chats') {
+            return json(res, 200, { chats: Object.values(chats).sort((a, b) => b.ts - a.ts).slice(0, 60) });
+        }
         return json(res, 404, { error: 'No existe.' });
     } catch (e) { return json(res, 400, { error: e.message }); }
 }).listen(PUERTO, () => console.log(`💈 Bot de la barbería escuchando en el puerto ${PUERTO}`));
