@@ -19,6 +19,15 @@ class Ajustes(ctx: Context) {
     var recordatorio: Long
         get() = p.getLong("recordatorio", 60)
         set(v) = p.edit().putLong("recordatorio", v).apply()
+    var textoSaludo: String
+        get() = p.getString("tSaludo", SALUDO)!!
+        set(v) = p.edit().putString("tSaludo", v).apply()
+    var textoPrecios: String
+        get() = p.getString("tPrecios", PRECIOS)!!
+        set(v) = p.edit().putString("tPrecios", v).apply()
+    var textoHorarios: String
+        get() = p.getString("tHorarios", HORARIOS)!!
+        set(v) = p.edit().putString("tHorarios", v).apply()
     var textoAgendada: String
         get() = p.getString("tAgendada", AGENDADA)!!
         set(v) = p.edit().putString("tAgendada", v).apply()
@@ -30,6 +39,10 @@ class Ajustes(ctx: Context) {
         set(v) = p.edit().putString("tRecordatorio", v).apply()
 
     companion object {
+        // Respuestas automáticas del bot (cuando el cliente escribe "hola", "precios" u "horarios")
+        const val SALUDO = "¡Hola! 👋 Bienvenido a la barbería 💈\nEscribe *precios* para ver los servicios o *horarios* para saber cuándo atendemos."
+        const val PRECIOS = "💈 *Precios*\n• Corte: $15.000\n• Barba: $8.000\n• Corte + barba: $20.000\n• Cejas: $5.000"
+        const val HORARIOS = "🕒 *Horarios*\nLunes a sábado: 9:00 a.m. – 8:00 p.m.\nDomingos: 9:00 a.m. – 2:00 p.m."
         const val AGENDADA = "Hola {cliente} ✅, tu cita de {servicio} quedó agendada para el {fecha} a las {hora}. " +
             "¡Te esperamos! 💈"
         const val CANCELADA = "Hola {cliente}, tu cita de {servicio} del {fecha} a las {hora} fue CANCELADA " +

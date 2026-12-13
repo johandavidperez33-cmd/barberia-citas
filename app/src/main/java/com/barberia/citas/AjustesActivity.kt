@@ -45,11 +45,22 @@ class AjustesActivity : Activity() {
         etiqueta("⏰ Mensaje de recordatorio")
         val tRec = campo(a.textoRecordatorio, multilinea)
 
+        etiqueta("🤖 Respuestas automáticas (el bot contesta solo cuando el cliente escribe)")
+        etiqueta("👋 Saludo (cuando escriben \"hola\", \"buenas\"…)")
+        val tSal = campo(a.textoSaludo, multilinea)
+        etiqueta("💲 Precios (cuando escriben \"precios\", \"cuánto\"…)")
+        val tPre = campo(a.textoPrecios, multilinea)
+        etiqueta("🕒 Horarios (cuando escriben \"horarios\", \"abren\"…)")
+        val tHor = campo(a.textoHorarios, multilinea)
+
         fun guardar() {
             a.servidor = servidor.text.toString()
             a.clave = clave.text.toString()
             a.tolerancia = tol.text.toString().toLongOrNull()?.coerceIn(1, 240) ?: 15
             a.recordatorio = rec.text.toString().toLongOrNull()?.coerceIn(0, 1440) ?: 60
+            a.textoSaludo = tSal.text.toString().ifBlank { Ajustes.SALUDO }
+            a.textoPrecios = tPre.text.toString().ifBlank { Ajustes.PRECIOS }
+            a.textoHorarios = tHor.text.toString().ifBlank { Ajustes.HORARIOS }
             a.textoAgendada = tAge.text.toString().ifBlank { Ajustes.AGENDADA }
             a.textoCancelada = tCan.text.toString().ifBlank { Ajustes.CANCELADA }
             a.textoRecordatorio = tRec.text.toString().ifBlank { Ajustes.RECORDATORIO }
@@ -81,7 +92,17 @@ class AjustesActivity : Activity() {
         })
         raiz.addView(Button(this).apply {
             text = "💾 Guardar"
-            setOnClickListener { guardar(); Toast.makeText(context, "Guardado", Toast.LENGTH_SHORT).show(); finish() }
+            setOnClickListener {
+                guardar()
+                val app = applicationContext
+                Thread {
+                    // Las respuestas automáticas viven en el bot: se le mandan al guardar
+                    val r = try { Envio.guardarTextos(a); "✅ Guardado (también en el bot)" }
+                    catch (e: Exception) { "Guardado en el celular. El bot no recibió los textos: ${e.message}" }
+                    runOnUiThread { Toast.makeText(app, r, Toast.LENGTH_LONG).show() }
+                }.start()
+                finish()
+            }
         })
         etiqueta("🧪 Probar el bot: número que recibe la prueba")
         val prueba = campo("", InputType.TYPE_CLASS_PHONE)

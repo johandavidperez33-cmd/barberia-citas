@@ -1,11 +1,15 @@
 // ==========================================
 // 💈 Bot de WhatsApp de la barbería (aparte de Asuna)
-// Solo MANDA los mensajes que le pide la app Barbería Citas. No lee ni responde nada.
+// Maneja 6 mensajes:
+//   1-3) Cita agendada, recordatorio y cancelada → los pide la app (ruta /mensaje).
+//   4-6) Saludo, precios y horarios → responde solo cuando un cliente escribe al privado.
+// No hace nada más: no tiene comandos ni lee grupos.
 //
 // Rutas (todas con el encabezado  Authorization: Bearer <CLAVE>):
 //   POST /codigo   {"numero":"573001234567"} → código para vincular el WhatsApp de la barbería
 //   GET  /estado                               → {"conectado":true,"numero":"57..."}
 //   POST /mensaje  {"numero":"57...","texto":"..."} → manda el mensaje
+//   POST /textos   {"saludo":"...","precios":"...","horarios":"..."} → cambia las respuestas automáticas
 //
 // Se configura con variables: CLAVE (obligatoria) y PUERTO (por defecto 8100).
 // ==========================================
@@ -19,6 +23,40 @@ const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLat
 const CLAVE = String(process.env.CLAVE || '');
 const PUERTO = parseInt(process.env.PUERTO, 10) || 8100;
 const CARPETA = path.join(__dirname, 'sesion');
+const ARCHIVO_TEXTOS = path.join(__dirname, 'textos.json');
+
+// ---------- Respuestas automáticas (se cambian desde ⚙️ en la app) ----------
+const TEXTOS_BASE = {
+    saludo: '¡Hola! 👋 Bienvenido a la barbería 💈\nEscribe *precios* para ver los servicios o *horarios* para saber cuándo atendemos.',
+    precios: '💈 *Precios*\n• Corte: $15.000\n• Barba: $8.000\n• Corte + barba: $20.000\n• Cejas: $5.000',
+    horarios: '🕒 *Horarios*\nLunes a sábado: 9:00 a.m. – 8:00 p.m.\nDomingos: 9:00 a.m. – 2:00 p.m.',
+};
+let textos = { ...TEXTOS_BASE };
+try { textos = { ...TEXTOS_BASE, ...JSON.parse(fs.readFileSync(ARCHIVO_TEXTOS, 'utf8')) }; } catch { /* usa los de base */ }
+
+// Palabras que activan cada respuesta (sin tildes, en minúscula)
+const PALABRAS = {
+    precios: /\b(precio|precios|cuanto|valor|cuesta|cobran|tarifa|servicios)\b/,
+    horarios: /\b(horario|horarios|abren|cierran|atienden|abierto|hora de atencion)\b/,
+    saludo: /\b(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ola|saludos)\b/,
+};
+const ultima = new Map(); // `${chat}:${tipo}` → cuándo se respondió (para no repetir)
+const ESPERA = { saludo: 6 * 60 * 60 * 1000, precios: 2 * 60 * 1000, horarios: 2 * 60 * 1000 };
+const normalizar = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+async function responder(m) {
+    const chat = m.key?.remoteJid || '';
+    if (m.key?.fromMe || !/@(s\.whatsapp\.net|lid)$/.test(chat)) return; // solo privados de clientes
+    const texto = normalizar(m.message?.conversation || m.message?.extendedTextMessage?.text || '');
+    if (!texto) return;
+    const tipo = ['precios', 'horarios', 'saludo'].find(t => PALABRAS[t].test(texto));
+    if (!tipo) return;
+    const clave = `${chat}:${tipo}`;
+    if (Date.now() - (ultima.get(clave) || 0) < ESPERA[tipo]) return;
+    ultima.set(clave, Date.now());
+    if (ultima.size > 5000) ultima.clear();
+    await sock.sendMessage(chat, { text: textos[tipo] }, { quoted: m });
+}
 if (CLAVE.length < 12) { console.error('❌ Falta la variable CLAVE (mínimo 12 caracteres).'); process.exit(1); }
 
 let sock = null;
@@ -62,7 +100,11 @@ async function conectar() {
             reintento = setTimeout(() => conectar().catch(e => console.error('Error al conectar:', e.message)), 5000);
         }
     });
-    // No se escucha ningún mensaje entrante: este bot nunca responde.
+    // Respuestas automáticas: saludo, precios y horarios (solo mensajes nuevos)
+    s.ev.on('messages.upsert', ({ messages, type }) => {
+        if (type !== 'notify' || s !== sock) return;
+        for (const m of messages) responder(m).catch(() => {});
+    });
 }
 
 async function pedirCodigo(numero) {
@@ -121,6 +163,15 @@ http.createServer(async (req, res) => {
             await mandar(numero, texto);
             return json(res, 200, { ok: true });
         }
+        if (req.method === 'POST' && ruta === '/textos') {
+            const nuevos = await leerCuerpo(req);
+            for (const k of Object.keys(TEXTOS_BASE)) {
+                if (typeof nuevos[k] === 'string' && nuevos[k].trim()) textos[k] = nuevos[k].slice(0, 2000);
+            }
+            fs.writeFileSync(ARCHIVO_TEXTOS, JSON.stringify(textos, null, 2));
+            return json(res, 200, { ok: true });
+        }
+        if (req.method === 'GET' && ruta === '/textos') return json(res, 200, textos);
         return json(res, 404, { error: 'No existe.' });
     } catch (e) { return json(res, 400, { error: e.message }); }
 }).listen(PUERTO, () => console.log(`💈 Bot de la barbería escuchando en el puerto ${PUERTO}`));
