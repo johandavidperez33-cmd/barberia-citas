@@ -31,6 +31,18 @@ class CitasWidget : AppWidgetProvider() {
             val v = RemoteViews(ctx.packageName, R.layout.widget_citas)
             v.setTextViewText(R.id.wTotal, if (activas.size == 1) "1 cita" else "${activas.size} citas")
             v.setTextViewText(R.id.wProxima, prox?.let { "· ${it.hora12} ${it.cliente}" } ?: "")
+            // ⏰ Aviso dorado: solo desde X minutos antes hasta la hora exacta de la cita
+            val rec = Ajustes(ctx).recordatorio
+            val ya = LocalTime.now()
+            val toca = if (rec <= 0) null else hoy.firstOrNull {
+                val h = LocalTime.parse(it.hora)
+                it.estado == Cita.PENDIENTE && ya.isBefore(h) && !ya.isBefore(h.minusMinutes(rec))
+            }
+            if (toca != null) {
+                val faltan = java.time.Duration.between(ya, LocalTime.parse(toca.hora)).toMinutes() + 1
+                v.setTextViewText(R.id.wAviso, "⏰ En $faltan min: ${toca.cliente} · ${toca.hora12} · ${toca.servicio}")
+                v.setViewVisibility(R.id.wAviso, android.view.View.VISIBLE)
+            } else v.setViewVisibility(R.id.wAviso, android.view.View.GONE)
 
             val abrirApp = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

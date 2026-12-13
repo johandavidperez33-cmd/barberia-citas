@@ -25,6 +25,7 @@ object Bot {
     private const val CANAL = "citas"
     const val REVISAR = "revisar"
     const val RECORDAR = "recordar"
+    const val AHORA = "ahora" // a la hora exacta: quita el aviso del widget
 
     fun mensajeCancelada(ctx: Context, c: Cita) = Ajustes.llenar(Ajustes(ctx).textoCancelada, c)
     fun mensajeRecordatorio(ctx: Context, c: Cita) = Ajustes.llenar(Ajustes(ctx).textoRecordatorio, c)
@@ -36,10 +37,12 @@ object Bot {
     fun programar(ctx: Context, c: Cita, revisarSiYaPaso: Boolean = false) {
         val a = Ajustes(ctx)
         val ahora = System.currentTimeMillis()
-        if (a.recordatorio > 0 && a.activo(Ajustes.RECORDATORIO_ON)) {
+        if (a.recordatorio > 0) { // aviso para el barbero (y mensaje al cliente si está encendido)
             val r = ms(momento(c).minusMinutes(a.recordatorio))
             if (r > ahora) alarma(ctx, r, intento(ctx, c.id, RECORDAR))
         }
+        val h = ms(momento(c))
+        if (h > ahora) alarma(ctx, h, intento(ctx, c.id, AHORA))
         var t = ms(momento(c).plusMinutes(a.tolerancia))
         if (t < ahora) {
             if (!revisarSiYaPaso) return
@@ -56,11 +59,11 @@ object Bot {
 
     fun quitar(ctx: Context, id: Long) {
         val am = ctx.getSystemService(AlarmManager::class.java)
-        am.cancel(intento(ctx, id, REVISAR)); am.cancel(intento(ctx, id, RECORDAR))
+        am.cancel(intento(ctx, id, REVISAR)); am.cancel(intento(ctx, id, RECORDAR)); am.cancel(intento(ctx, id, AHORA))
     }
 
     private fun intento(ctx: Context, id: Long, accion: String): PendingIntent = PendingIntent.getBroadcast(
-        ctx, (id * 2 + if (accion == RECORDAR) 1 else 0).toInt(),
+        ctx, (id * 3 + when (accion) { RECORDAR -> 1; AHORA -> 2; else -> 0 }).toInt(),
         Intent(ctx, RevisarCitaReceiver::class.java).setAction(accion).putExtra("id", id),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
@@ -74,18 +77,21 @@ object Bot {
         actualizarWidget(ctx)
         // Mensaje de cancelada apagado en ⚙️: se cancela igual, pero sin escribirle al cliente
         val como = if (Ajustes(ctx).activo(Ajustes.CANCELADA_ON)) Envio.enviar(ctx, c.telefono, mensajeCancelada(ctx, c)) else null
-        notificar(ctx, c, "❌ ${c.cliente} no llegó (${c.hora12})",
-            if (como != null) "Se le avisó por $como." else "Toca para avisarle por WhatsApp.",
-            mensajeCancelada(ctx, c))
+        notificar(ctx, c, "✕ Cita cancelada: ${c.cliente}",
+            "No llegó a las ${c.hora12}" + if (como != null) " · Se le avisó por $como" else " · Toca para avisarle por WhatsApp",
+            mensajeCancelada(ctx, c), aviso = 2)
     }
 
-    /** Recordatorio antes de la cita (en un hilo aparte). */
+    /** Recordatorio antes de la cita (en un hilo aparte): avisa al barbero y, si está encendido, al cliente. */
     fun recordar(ctx: Context, id: Long) {
         val c = Db(ctx).buscar(id) ?: return
-        if (c.estado != Cita.PENDIENTE || !Ajustes(ctx).activo(Ajustes.RECORDATORIO_ON)) return
-        val como = Envio.enviar(ctx, c.telefono, mensajeRecordatorio(ctx, c))
-        if (como == null) notificar(ctx, c, "⏰ Recordar a ${c.cliente} (${c.hora12})",
-            "No se pudo enviar solo. Toca para mandarlo por WhatsApp.", mensajeRecordatorio(ctx, c))
+        if (c.estado != Cita.PENDIENTE) return
+        actualizarWidget(ctx) // aparece el aviso dorado en el widget
+        val min = Ajustes(ctx).recordatorio
+        val como = if (Ajustes(ctx).activo(Ajustes.RECORDATORIO_ON)) Envio.enviar(ctx, c.telefono, mensajeRecordatorio(ctx, c)) else null
+        notificar(ctx, c, "⏰ En $min minutos: ${c.cliente}",
+            "${c.servicio} · ${c.hora12}" + if (como != null) " · Se le recordó por $como" else "",
+            mensajeRecordatorio(ctx, c), aviso = 1)
     }
 
     /** Número para WhatsApp: si tiene 10 dígitos le pone el 57 de Colombia. */
@@ -100,23 +106,30 @@ object Bot {
         Uri.parse("https://wa.me/${numeroWhatsApp(c.telefono)}?text=${Uri.encode(texto)}"),
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    private fun notificar(ctx: Context, c: Cita, titulo: String, texto: String, mensaje: String) {
+    /** Notificación PRIORITARIA para el barbero (sale arriba, con sonido y vibración). */
+    private fun notificar(ctx: Context, c: Cita, titulo: String, texto: String, mensaje: String, aviso: Int = 0) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CANAL, "Citas", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CANAL, "Citas", NotificationManager.IMPORTANCE_HIGH).apply {
+            enableVibration(true); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        })
         if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val wa = PendingIntent.getActivity(
-            ctx, c.id.toInt(), intentWhatsApp(c, mensaje),
+            ctx, c.id.toInt() * 3 + aviso, intentWhatsApp(c, mensaje),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = android.app.Notification.Builder(ctx, CANAL)
             .setSmallIcon(R.drawable.ic_tijeras)
             .setContentTitle(titulo)
             .setContentText(texto)
-            .setContentIntent(wa)
-            .addAction(android.app.Notification.Action.Builder(null, "Enviar WhatsApp", wa).build())
+            .setStyle(android.app.Notification.BigTextStyle().bigText(texto))
+            .setCategory(android.app.Notification.CATEGORY_REMINDER)
+            .setContentIntent(PendingIntent.getActivity(ctx, 5000 + c.id.toInt(),
+                Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            .addAction(android.app.Notification.Action.Builder(null, "WhatsApp", wa).build())
             .setAutoCancel(true)
             .build()
-        nm.notify(c.id.toInt(), n)
+        nm.notify(c.id.toInt() * 3 + aviso, n)
     }
 
     fun actualizarWidget(ctx: Context) {

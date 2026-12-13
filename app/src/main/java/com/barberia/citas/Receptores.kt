@@ -13,7 +13,7 @@ class RevisarCitaReceiver : BroadcastReceiver() {
         val fin = goAsync() // usa internet: se hace en un hilo aparte
         Thread {
             try {
-                if (intent.action == Bot.RECORDAR) Bot.recordar(ctx, id) else Bot.revisar(ctx, id)
+                when (intent.action) { Bot.RECORDAR -> Bot.recordar(ctx, id); Bot.AHORA -> Bot.actualizarWidget(ctx); else -> Bot.revisar(ctx, id) }
             } finally { fin.finish() }
         }.start()
     }

@@ -60,4 +60,9 @@
                 android:textColor="#5C574C" android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
+    <!-- ⏰ Aviso: aparece X minutos antes de la cita y se quita a la hora exacta -->
+    <TextView android:id="@+id/wAviso" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:background="@drawable/aviso_widget" android:paddingStart="8dp"
+        android:paddingEnd="8dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:textColor="#F3D98B"
+        android:textSize="11sp" android:singleLine="true" android:ellipsize="end" android:visibility="gone" />
 </LinearLayout>
