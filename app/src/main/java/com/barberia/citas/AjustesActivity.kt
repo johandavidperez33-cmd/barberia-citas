@@ -111,8 +111,23 @@ class AjustesActivity : Activity() {
             Ajustes.CANCELADA_ON to "Cita cancelada", Ajustes.PRECIOS_ON to "Precios (respuesta automática)",
             Ajustes.HORARIOS_ON to "Horarios (respuesta automática)",
         ).map { (clave, nombre) ->
-            clave to android.widget.Switch(this).apply { text = nombre; isChecked = a.activo(clave); textSize = 16f }
-                .also { destino.addView(it) }
+            val auto = clave == Ajustes.PRECIOS_ON || clave == Ajustes.HORARIOS_ON
+            clave to android.widget.Switch(this).apply {
+                text = if (auto) "Responder $nombre".replace(" (respuesta automática)", "") else nombre
+                isChecked = a.activo(clave); textSize = 16f
+                setPadding(0, (8 * dp).toInt(), 0, (8 * dp).toInt())
+                // Se aplica al instante: no hace falta tocar Guardar
+                setOnCheckedChangeListener { _, on ->
+                    a.activar(clave, on)
+                    if (!auto) return@setOnCheckedChangeListener
+                    val app = applicationContext
+                    Thread {
+                        val r = try { Envio.guardarTextos(a); if (on) "✅ $nombre: encendido" else "⛔ $nombre: apagado" }
+                        catch (e: Exception) { "Guardado en el celular. El bot no lo recibió: ${e.message}" }
+                        runOnUiThread { Toast.makeText(app, r, Toast.LENGTH_SHORT).show() }
+                    }.start()
+                }
+            }.also { (if (auto) catAuto else destino).addView(it) }
         }
         destino = catAuto
         etiqueta("El bot contesta solo cuando el cliente escribe")
