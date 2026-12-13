@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="270" android:startColor="#141210" android:centerColor="#0B0B0C" android:endColor="#070707" />
-</shape>
+<!-- 🎨 Fondo: foto Barber Camaleón borrosa y oscura -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#040208" /></item>
+    <item><bitmap android:src="@drawable/fondo_foto" android:gravity="fill" /></item>
+</layer-list>

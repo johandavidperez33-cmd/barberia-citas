@@ -43,10 +43,10 @@ class CitasWidgetServicio : RemoteViewsService() {
                     Cita.LLEGO -> "Hecha"; Cita.CANCELADA -> "Cancelada"; else -> c.servicio
                 })
                 setTextColor(R.id.wfServicio, when (c.estado) {
-                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFF9C9482.toInt()
+                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFF9A92A8.toInt()
                 })
                 val tenue = c.estado != Cita.PENDIENTE
-                setTextColor(R.id.wfCliente, if (tenue) 0xFF9C9482.toInt() else 0xFFF4EFE4.toInt())
+                setTextColor(R.id.wfCliente, if (tenue) 0xFF9A92A8.toInt() else 0xFFF4F0FA.toInt())
                 setTextColor(R.id.wfHora, when (c.estado) {
                     Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFFF3D98B.toInt()
                 })

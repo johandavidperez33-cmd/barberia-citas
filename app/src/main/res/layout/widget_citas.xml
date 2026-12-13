@@ -9,25 +9,25 @@
         <LinearLayout android:id="@+id/wCuerpo" android:layout_width="0dp" android:layout_weight="1"
             android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="✂ HOY" android:textColor="#D4AF37" android:textSize="10sp"
+                android:text="✂ HOY" android:textColor="#E3A6FF" android:textSize="10sp"
                 android:letterSpacing="0.25" android:textStyle="bold" />
             <TextView android:id="@+id/wTotal" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#F4EFE4"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#F4F0FA"
                 android:textSize="13sp" android:textStyle="bold" />
             <TextView android:id="@+id/wProxima" android:layout_width="0dp" android:layout_weight="1"
-                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#9C9482"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#9A92A8"
                 android:textSize="11sp" android:singleLine="true" android:ellipsize="end" />
         </LinearLayout>
         <TextView android:id="@+id/wAgendar" android:layout_width="28dp" android:layout_height="28dp"
             android:background="@drawable/btn_widget_redondo" android:gravity="center" android:text="+"
             android:textColor="#0B0B0C" android:textStyle="bold" android:textSize="18sp" />
     </LinearLayout>
-    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:background="#3A3122"
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:background="#3B2A4A"
         android:layout_marginTop="5dp" android:layout_marginBottom="2dp" />
     <!-- Lista: crece con las citas del día -->
     <ListView android:id="@+id/wLista" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:divider="@null" />
     <TextView android:id="@+id/wVacio" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:gravity="center" android:text="Sin citas hoy ✂"
-        android:textColor="#9C9482" android:textSize="11sp" />
+        android:textColor="#9A92A8" android:textSize="11sp" />
 </LinearLayout>
