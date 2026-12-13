@@ -32,7 +32,14 @@ class CitasWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             v.setOnClickPendingIntent(R.id.wCuerpo, abrirApp)
             v.setOnClickPendingIntent(R.id.wAgendar, agendar)
+
+            // Lista que crece con las citas (secciones: hoy, completadas, canceladas)
+            v.setRemoteAdapter(R.id.wLista, Intent(ctx, CitasWidgetServicio::class.java))
+            v.setEmptyView(R.id.wLista, R.id.wVacio)
+            v.setPendingIntentTemplate(R.id.wLista, PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
             am.updateAppWidget(ids, v)
+            am.notifyAppWidgetViewDataChanged(ids, R.id.wLista)
         }
     }
 }
