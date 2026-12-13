@@ -4,7 +4,12 @@
 set -e
 DIR=/root/barberia-bot
 REPO=https://github.com/johandavidperez33-cmd/barberia-citas
-if [ -d "$DIR/.git" ]; then git -C "$DIR" pull -q; else git clone -q "$REPO" "$DIR"; fi
+# Se trae la última versión tal cual (reset en vez de pull: un archivo cambiado en el servidor bloqueaba el pull).
+# La sesión, la clave, los textos y los chats no se tocan: están fuera de git (.gitignore).
+if [ -d "$DIR/.git" ]; then
+    git -C "$DIR" fetch -q origin
+    git -C "$DIR" reset -q --hard "origin/$(git -C "$DIR" rev-parse --abbrev-ref HEAD)"
+else git clone -q "$REPO" "$DIR"; fi
 cd "$DIR/servidor"
 npm install --omit=dev --no-audit --no-fund
 # La clave se crea una sola vez y se guarda en clave.txt (se pone en ⚙️ de la app)
