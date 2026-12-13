@@ -18,24 +18,21 @@ android {
         versionName = "1.$numeroVersion"
     }
 
-    // Firma fija: cada versión nueva se instala encima de la anterior
-    val archivoFirma = System.getenv("FIRMA_ARCHIVO")
+    // Firma fija (guardada en firma/barberia.jks): cada versión nueva se instala encima de la anterior
     signingConfigs {
-        if (archivoFirma != null) {
-            create("fija") {
-                storeFile = file(archivoFirma)
-                storePassword = System.getenv("FIRMA_CLAVE")
-                keyAlias = "barberia"
-                keyPassword = System.getenv("FIRMA_CLAVE")
-                storeType = "jks"
-            }
+        create("fija") {
+            storeFile = rootProject.file("firma/barberia.jks")
+            storePassword = "barberia123"
+            keyAlias = "barberia"
+            keyPassword = "barberia123"
+            storeType = "jks"
         }
     }
 
     buildFeatures { buildConfig = true }
 
     buildTypes {
-        debug { if (archivoFirma != null) signingConfig = signingConfigs.getByName("fija") }
+        debug { signingConfig = signingConfigs.getByName("fija") }
         release { isMinifyEnabled = false }
     }
     compileOptions {
