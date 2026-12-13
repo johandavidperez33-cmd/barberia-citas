@@ -45,20 +45,27 @@ class AjustesActivity : Activity() {
         etiqueta("⏰ Mensaje de recordatorio")
         val tRec = campo(a.textoRecordatorio, multilinea)
 
+        etiqueta("✅ Mensajes activos (apaga los que no quieras)")
+        val interruptores = listOf(
+            Ajustes.AGENDADA_ON to "Cita agendada", Ajustes.RECORDATORIO_ON to "Recordatorio",
+            Ajustes.CANCELADA_ON to "Cita cancelada", Ajustes.PRECIOS_ON to "Precios (respuesta automática)",
+            Ajustes.HORARIOS_ON to "Horarios (respuesta automática)",
+        ).map { (clave, nombre) ->
+            clave to android.widget.Switch(this).apply { text = nombre; isChecked = a.activo(clave); textSize = 16f }
+                .also { raiz.addView(it) }
+        }
         etiqueta("🤖 Respuestas automáticas (el bot contesta solo cuando el cliente escribe)")
-        etiqueta("👋 Saludo (cuando escriben \"hola\", \"buenas\"…)")
-        val tSal = campo(a.textoSaludo, multilinea)
         etiqueta("💲 Precios (cuando escriben \"precios\", \"cuánto\"…)")
         val tPre = campo(a.textoPrecios, multilinea)
         etiqueta("🕒 Horarios (cuando escriben \"horarios\", \"abren\"…)")
         val tHor = campo(a.textoHorarios, multilinea)
 
         fun guardar() {
+            interruptores.forEach { (clave, sw) -> a.activar(clave, sw.isChecked) }
             a.servidor = servidor.text.toString()
             a.clave = clave.text.toString()
             a.tolerancia = tol.text.toString().toLongOrNull()?.coerceIn(1, 240) ?: 15
             a.recordatorio = rec.text.toString().toLongOrNull()?.coerceIn(0, 1440) ?: 60
-            a.textoSaludo = tSal.text.toString().ifBlank { Ajustes.SALUDO }
             a.textoPrecios = tPre.text.toString().ifBlank { Ajustes.PRECIOS }
             a.textoHorarios = tHor.text.toString().ifBlank { Ajustes.HORARIOS }
             a.textoAgendada = tAge.text.toString().ifBlank { Ajustes.AGENDADA }

@@ -32,10 +32,11 @@ object Envio {
     fun pedirCodigo(a: Ajustes, numero: String): String =
         pedir("${a.servidor}/codigo", JSONObject().put("numero", numero), a.clave).getString("codigo")
 
-    /** Manda al bot las respuestas automáticas (saludo, precios, horarios). */
+    /** Manda al bot las respuestas automáticas (precios y horarios) y si están activas. */
     fun guardarTextos(a: Ajustes) {
-        pedir("${a.servidor}/textos", JSONObject().put("saludo", a.textoSaludo)
-            .put("precios", a.textoPrecios).put("horarios", a.textoHorarios), a.clave)
+        pedir("${a.servidor}/textos", JSONObject()
+            .put("precios", a.textoPrecios).put("horarios", a.textoHorarios)
+            .put("preciosActivo", a.activo(Ajustes.PRECIOS_ON)).put("horariosActivo", a.activo(Ajustes.HORARIOS_ON)), a.clave)
     }
 
     /** ¿Está conectado el WhatsApp de la barbería? */

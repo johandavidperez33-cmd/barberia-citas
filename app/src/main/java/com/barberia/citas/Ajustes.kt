@@ -19,9 +19,9 @@ class Ajustes(ctx: Context) {
     var recordatorio: Long
         get() = p.getLong("recordatorio", 60)
         set(v) = p.edit().putLong("recordatorio", v).apply()
-    var textoSaludo: String
-        get() = p.getString("tSaludo", SALUDO)!!
-        set(v) = p.edit().putString("tSaludo", v).apply()
+    // Cuáles mensajes están activos (se prenden y apagan en ⚙️)
+    fun activo(clave: String) = p.getBoolean("activo_$clave", true)
+    fun activar(clave: String, si: Boolean) = p.edit().putBoolean("activo_$clave", si).apply()
     var textoPrecios: String
         get() = p.getString("tPrecios", PRECIOS)!!
         set(v) = p.edit().putString("tPrecios", v).apply()
@@ -39,8 +39,9 @@ class Ajustes(ctx: Context) {
         set(v) = p.edit().putString("tRecordatorio", v).apply()
 
     companion object {
-        // Respuestas automáticas del bot (cuando el cliente escribe "hola", "precios" u "horarios")
-        const val SALUDO = "¡Hola! 👋 Bienvenido a la barbería 💈\nEscribe *precios* para ver los servicios o *horarios* para saber cuándo atendemos."
+        // Respuestas automáticas del bot (cuando el cliente escribe "precios" u "horarios")
+        const val AGENDADA_ON = "agendada"; const val RECORDATORIO_ON = "recordatorio"; const val CANCELADA_ON = "cancelada"
+        const val PRECIOS_ON = "precios"; const val HORARIOS_ON = "horarios"
         const val PRECIOS = "💈 *Precios*\n• Corte: $15.000\n• Barba: $8.000\n• Corte + barba: $20.000\n• Cejas: $5.000"
         const val HORARIOS = "🕒 *Horarios*\nLunes a sábado: 9:00 a.m. – 8:00 p.m.\nDomingos: 9:00 a.m. – 2:00 p.m."
         const val AGENDADA = "Hola {cliente} ✅, tu cita de {servicio} quedó agendada para el {fecha} a las {hora}. " +

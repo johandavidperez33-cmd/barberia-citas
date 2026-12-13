@@ -36,7 +36,7 @@ object Bot {
     fun programar(ctx: Context, c: Cita, revisarSiYaPaso: Boolean = false) {
         val a = Ajustes(ctx)
         val ahora = System.currentTimeMillis()
-        if (a.recordatorio > 0) {
+        if (a.recordatorio > 0 && a.activo(Ajustes.RECORDATORIO_ON)) {
             val r = ms(momento(c).minusMinutes(a.recordatorio))
             if (r > ahora) alarma(ctx, r, intento(ctx, c.id, RECORDAR))
         }
@@ -72,7 +72,8 @@ object Bot {
         if (c.estado != Cita.PENDIENTE) return
         db.cambiarEstado(id, Cita.CANCELADA)
         actualizarWidget(ctx)
-        val como = Envio.enviar(ctx, c.telefono, mensajeCancelada(ctx, c))
+        // Mensaje de cancelada apagado en ⚙️: se cancela igual, pero sin escribirle al cliente
+        val como = if (Ajustes(ctx).activo(Ajustes.CANCELADA_ON)) Envio.enviar(ctx, c.telefono, mensajeCancelada(ctx, c)) else null
         notificar(ctx, c, "❌ ${c.cliente} no llegó (${c.hora})",
             if (como != null) "Se le avisó por $como." else "Toca para avisarle por WhatsApp.",
             mensajeCancelada(ctx, c))
@@ -81,7 +82,7 @@ object Bot {
     /** Recordatorio antes de la cita (en un hilo aparte). */
     fun recordar(ctx: Context, id: Long) {
         val c = Db(ctx).buscar(id) ?: return
-        if (c.estado != Cita.PENDIENTE) return
+        if (c.estado != Cita.PENDIENTE || !Ajustes(ctx).activo(Ajustes.RECORDATORIO_ON)) return
         val como = Envio.enviar(ctx, c.telefono, mensajeRecordatorio(ctx, c))
         if (como == null) notificar(ctx, c, "⏰ Recordar a ${c.cliente} (${c.hora})",
             "No se pudo enviar solo. Toca para mandarlo por WhatsApp.", mensajeRecordatorio(ctx, c))

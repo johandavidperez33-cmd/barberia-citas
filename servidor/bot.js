@@ -1,15 +1,15 @@
 // ==========================================
 // 💈 Bot de WhatsApp de la barbería (aparte de Asuna)
-// Maneja 6 mensajes:
+// Maneja 5 mensajes:
 //   1-3) Cita agendada, recordatorio y cancelada → los pide la app (ruta /mensaje).
-//   4-6) Saludo, precios y horarios → responde solo cuando un cliente escribe al privado.
+//   4-5) Precios y horarios → responde solo cuando un cliente escribe al privado (cada una se puede apagar).
 // No hace nada más: no tiene comandos ni lee grupos.
 //
 // Rutas (todas con el encabezado  Authorization: Bearer <CLAVE>):
 //   POST /codigo   {"numero":"573001234567"} → código para vincular el WhatsApp de la barbería
 //   GET  /estado                               → {"conectado":true,"numero":"57..."}
 //   POST /mensaje  {"numero":"57...","texto":"..."} → manda el mensaje
-//   POST /textos   {"saludo":"...","precios":"...","horarios":"..."} → cambia las respuestas automáticas
+//   POST /textos   {"precios":"...","horarios":"...","preciosActivo":true,"horariosActivo":true} → respuestas automáticas
 //
 // Se configura con variables: CLAVE (obligatoria) y PUERTO (por defecto 8100).
 // ==========================================
@@ -27,21 +27,21 @@ const ARCHIVO_TEXTOS = path.join(__dirname, 'textos.json');
 
 // ---------- Respuestas automáticas (se cambian desde ⚙️ en la app) ----------
 const TEXTOS_BASE = {
-    saludo: '¡Hola! 👋 Bienvenido a la barbería 💈\nEscribe *precios* para ver los servicios o *horarios* para saber cuándo atendemos.',
     precios: '💈 *Precios*\n• Corte: $15.000\n• Barba: $8.000\n• Corte + barba: $20.000\n• Cejas: $5.000',
     horarios: '🕒 *Horarios*\nLunes a sábado: 9:00 a.m. – 8:00 p.m.\nDomingos: 9:00 a.m. – 2:00 p.m.',
+    preciosActivo: true,
+    horariosActivo: true,
 };
 let textos = { ...TEXTOS_BASE };
-try { textos = { ...TEXTOS_BASE, ...JSON.parse(fs.readFileSync(ARCHIVO_TEXTOS, 'utf8')) }; } catch { /* usa los de base */ }
+try { textos = { ...TEXTOS_BASE, ...JSON.parse(fs.readFileSync(ARCHIVO_TEXTOS, 'utf8')) }; delete textos.saludo; } catch { /* usa los de base */ }
 
 // Palabras que activan cada respuesta (sin tildes, en minúscula)
 const PALABRAS = {
     precios: /\b(precio|precios|cuanto|valor|cuesta|cobran|tarifa|servicios)\b/,
     horarios: /\b(horario|horarios|abren|cierran|atienden|abierto|hora de atencion)\b/,
-    saludo: /\b(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ola|saludos)\b/,
 };
 const ultima = new Map(); // `${chat}:${tipo}` → cuándo se respondió (para no repetir)
-const ESPERA = { saludo: 6 * 60 * 60 * 1000, precios: 2 * 60 * 1000, horarios: 2 * 60 * 1000 };
+const ESPERA = { precios: 2 * 60 * 1000, horarios: 2 * 60 * 1000 };
 const normalizar = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 async function responder(m) {
@@ -49,7 +49,7 @@ async function responder(m) {
     if (m.key?.fromMe || !/@(s\.whatsapp\.net|lid)$/.test(chat)) return; // solo privados de clientes
     const texto = normalizar(m.message?.conversation || m.message?.extendedTextMessage?.text || '');
     if (!texto) return;
-    const tipo = ['precios', 'horarios', 'saludo'].find(t => PALABRAS[t].test(texto));
+    const tipo = ['precios', 'horarios'].find(t => textos[`${t}Activo`] !== false && PALABRAS[t].test(texto));
     if (!tipo) return;
     const clave = `${chat}:${tipo}`;
     if (Date.now() - (ultima.get(clave) || 0) < ESPERA[tipo]) return;
@@ -100,7 +100,7 @@ async function conectar() {
             reintento = setTimeout(() => conectar().catch(e => console.error('Error al conectar:', e.message)), 5000);
         }
     });
-    // Respuestas automáticas: saludo, precios y horarios (solo mensajes nuevos)
+    // Respuestas automáticas: precios y horarios (solo mensajes nuevos)
     s.ev.on('messages.upsert', ({ messages, type }) => {
         if (type !== 'notify' || s !== sock) return;
         for (const m of messages) responder(m).catch(() => {});
@@ -165,8 +165,9 @@ http.createServer(async (req, res) => {
         }
         if (req.method === 'POST' && ruta === '/textos') {
             const nuevos = await leerCuerpo(req);
-            for (const k of Object.keys(TEXTOS_BASE)) {
+            for (const k of ['precios', 'horarios']) {
                 if (typeof nuevos[k] === 'string' && nuevos[k].trim()) textos[k] = nuevos[k].slice(0, 2000);
+                if (typeof nuevos[`${k}Activo`] === 'boolean') textos[`${k}Activo`] = nuevos[`${k}Activo`];
             }
             fs.writeFileSync(ARCHIVO_TEXTOS, JSON.stringify(textos, null, 2));
             return json(res, 200, { ok: true });
