@@ -9,8 +9,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Manda un mensaje al cliente. Primero por el WhatsApp de la barbería, vinculado con código en Asuna
- * (panel web: /api/login + /api/barberia/mensaje).
+ * Manda un mensaje al cliente. Primero por el WhatsApp de la barbería (bot aparte: carpeta servidor/,
+ * rutas /mensaje, /codigo y /estado con la clave del bot).
  * Si no hay clave o falla, por SMS. NO llamar desde la pantalla (usa internet): llamar en un hilo aparte.
  */
 object Envio {
@@ -25,18 +25,15 @@ object Envio {
 
     /** Lanza el error con el motivo (para el botón "Probar"). */
     fun porWhatsApp(a: Ajustes, numero: String, texto: String) {
-        pedir("${a.servidor}/api/barberia/mensaje", JSONObject().put("numero", numero).put("texto", texto), entrar(a))
+        pedir("${a.servidor}/mensaje", JSONObject().put("numero", numero).put("texto", texto), a.clave)
     }
 
     /** Pide el código de vinculación para el WhatsApp de la barbería. */
     fun pedirCodigo(a: Ajustes, numero: String): String =
-        pedir("${a.servidor}/api/barberia/codigo", JSONObject().put("numero", numero), entrar(a)).getString("codigo")
+        pedir("${a.servidor}/codigo", JSONObject().put("numero", numero), a.clave).getString("codigo")
 
     /** ¿Está conectado el WhatsApp de la barbería? */
-    fun estado(a: Ajustes): JSONObject = pedir("${a.servidor}/api/barberia/estado", null, entrar(a))
-
-    private fun entrar(a: Ajustes): String =
-        pedir("${a.servidor}/api/login", JSONObject().put("clave", a.clave), null).getString("token")
+    fun estado(a: Ajustes): JSONObject = pedir("${a.servidor}/estado", null, a.clave)
 
     private fun pedir(url: String, cuerpo: JSONObject?, token: String?): JSONObject {
         val con = URL(url).openConnection() as HttpURLConnection

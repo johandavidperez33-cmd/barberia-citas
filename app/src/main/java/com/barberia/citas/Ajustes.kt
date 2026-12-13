@@ -7,11 +7,11 @@ class Ajustes(ctx: Context) {
     private val p = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
 
     var servidor: String
-        get() = p.getString("servidor", "https://asunabot.com")!!
-        set(v) = p.edit().putString("servidor", v.trim().trimEnd('/')).apply()
+        get() = p.getString("servidor2", "http://162.35.44.231:8100")!!
+        set(v) = p.edit().putString("servidor2", v.trim().trimEnd('/')).apply()
     var clave: String
-        get() = p.getString("clave", "")!!
-        set(v) = p.edit().putString("clave", v).apply()
+        get() = p.getString("clave2", "")!!
+        set(v) = p.edit().putString("clave2", v).apply()
     var tolerancia: Long
         get() = p.getLong("tolerancia", 15)
         set(v) = p.edit().putLong("tolerancia", v).apply()

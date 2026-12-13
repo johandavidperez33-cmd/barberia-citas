@@ -1,0 +1,12 @@
+{
+  "name": "barberia-bot",
+  "version": "1.0.0",
+  "description": "Bot de WhatsApp de la barbería: solo manda los mensajes de la app (agendada, recordatorio, cancelada).",
+  "main": "bot.js",
+  "type": "commonjs",
+  "scripts": { "start": "node bot.js" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "pino": "^9.0.0"
+  }
+}

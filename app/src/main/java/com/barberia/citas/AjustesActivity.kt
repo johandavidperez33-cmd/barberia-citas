@@ -10,7 +10,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
-/** ⚙️ Ajustes: conexión con el bot de WhatsApp (Asuna), tiempos y los mensajes que manda el bot. */
+/** ⚙️ Ajustes: conexión con el bot de WhatsApp de la barbería, tiempos y los mensajes que manda el bot. */
 class AjustesActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
@@ -22,9 +22,9 @@ class AjustesActivity : Activity() {
         fun campo(v: String, tipo: Int = InputType.TYPE_CLASS_TEXT) =
             EditText(this).apply { setText(v); inputType = tipo }.also { raiz.addView(it) }
 
-        etiqueta("🤖 Bot de WhatsApp (dirección del panel de Asuna)")
+        etiqueta("🤖 Dirección del bot de la barbería")
         val servidor = campo(a.servidor, InputType.TYPE_TEXT_VARIATION_URI)
-        etiqueta("🔑 Contraseña del panel (la de #panelweb). Vacía = se usa SMS")
+        etiqueta("🔑 Clave del bot de la barbería. Vacía = se usa SMS")
         val clave = campo(a.clave, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         etiqueta("📱 WhatsApp de la barbería (con 57, ej: 573001234567)")
         val numBarberia = campo("", InputType.TYPE_CLASS_PHONE)
