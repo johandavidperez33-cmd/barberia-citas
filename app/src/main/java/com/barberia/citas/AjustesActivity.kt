@@ -129,6 +129,14 @@ class AjustesActivity : Activity() {
             text = "🔄 Buscar actualización (versión ${packageManager.getPackageInfo(packageName, 0).versionName})"
             setOnClickListener { Actualizador.revisar(this@AjustesActivity, avisarSiNoHay = true) }
         })
+        // Separación entre los botones (antes quedaban pegados)
+        val sep = (12 * resources.displayMetrics.density).toInt()
+        for (i in 0 until raiz.childCount) {
+            val v = raiz.getChildAt(i)
+            if (v is Button) v.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = sep }
+        }
         setContentView(ScrollView(this).apply { addView(raiz) })
     }
 }
