@@ -9,7 +9,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Manda un mensaje al cliente. Primero por WhatsApp con el bot Asuna (panel web: /api/login + /api/mensaje).
+ * Manda un mensaje al cliente. Primero por el WhatsApp de la barbería, vinculado con código en Asuna
+ * (panel web: /api/login + /api/barberia/mensaje).
  * Si no hay clave o falla, por SMS. NO llamar desde la pantalla (usa internet): llamar en un hilo aparte.
  */
 object Envio {
@@ -24,19 +25,30 @@ object Envio {
 
     /** Lanza el error con el motivo (para el botón "Probar"). */
     fun porWhatsApp(a: Ajustes, numero: String, texto: String) {
-        val token = pedir("${a.servidor}/api/login", JSONObject().put("clave", a.clave), null).getString("token")
-        pedir("${a.servidor}/api/mensaje", JSONObject().put("numero", numero).put("texto", texto), token)
+        pedir("${a.servidor}/api/barberia/mensaje", JSONObject().put("numero", numero).put("texto", texto), entrar(a))
     }
 
-    private fun pedir(url: String, cuerpo: JSONObject, token: String?): JSONObject {
+    /** Pide el código de vinculación para el WhatsApp de la barbería. */
+    fun pedirCodigo(a: Ajustes, numero: String): String =
+        pedir("${a.servidor}/api/barberia/codigo", JSONObject().put("numero", numero), entrar(a)).getString("codigo")
+
+    /** ¿Está conectado el WhatsApp de la barbería? */
+    fun estado(a: Ajustes): JSONObject = pedir("${a.servidor}/api/barberia/estado", null, entrar(a))
+
+    private fun entrar(a: Ajustes): String =
+        pedir("${a.servidor}/api/login", JSONObject().put("clave", a.clave), null).getString("token")
+
+    private fun pedir(url: String, cuerpo: JSONObject?, token: String?): JSONObject {
         val con = URL(url).openConnection() as HttpURLConnection
-        con.requestMethod = "POST"
+        con.requestMethod = if (cuerpo != null) "POST" else "GET"
         con.connectTimeout = 15000
-        con.readTimeout = 20000
-        con.doOutput = true
+        con.readTimeout = 60000 // pedir el código puede tardar hasta 45 s
         con.setRequestProperty("Content-Type", "application/json")
         if (token != null) con.setRequestProperty("Authorization", "Bearer $token")
-        con.outputStream.use { it.write(cuerpo.toString().toByteArray()) }
+        if (cuerpo != null) {
+            con.doOutput = true
+            con.outputStream.use { it.write(cuerpo.toString().toByteArray()) }
+        }
         val codigo = con.responseCode
         val texto = (if (codigo in 200..299) con.inputStream else con.errorStream)
             ?.bufferedReader()?.use { it.readText() } ?: "{}"

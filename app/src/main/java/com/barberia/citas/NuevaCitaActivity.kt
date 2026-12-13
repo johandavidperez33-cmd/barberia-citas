@@ -58,6 +58,9 @@ class NuevaCitaActivity : Activity() {
         val c = Cita(cliente = cliente, telefono = tel, servicio = servicio, fecha = fecha.toString(), hora = h)
         val id = db.guardar(c)
         Bot.programar(this, c.copy(id = id))
+        val texto = Ajustes.llenar(Ajustes(this).textoAgendada, c)
+        val app = applicationContext
+        Thread { Envio.enviar(app, tel, texto) }.start() // aviso de "cita agendada" al cliente
         Bot.actualizarWidget(this)
         aviso("✅ Cita agendada")
         finish()

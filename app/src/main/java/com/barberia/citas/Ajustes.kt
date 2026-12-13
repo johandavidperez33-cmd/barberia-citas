@@ -19,6 +19,9 @@ class Ajustes(ctx: Context) {
     var recordatorio: Long
         get() = p.getLong("recordatorio", 60)
         set(v) = p.edit().putLong("recordatorio", v).apply()
+    var textoAgendada: String
+        get() = p.getString("tAgendada", AGENDADA)!!
+        set(v) = p.edit().putString("tAgendada", v).apply()
     var textoCancelada: String
         get() = p.getString("tCancelada", CANCELADA)!!
         set(v) = p.edit().putString("tCancelada", v).apply()
@@ -27,6 +30,8 @@ class Ajustes(ctx: Context) {
         set(v) = p.edit().putString("tRecordatorio", v).apply()
 
     companion object {
+        const val AGENDADA = "Hola {cliente} ✅, tu cita de {servicio} quedó agendada para el {fecha} a las {hora}. " +
+            "¡Te esperamos! 💈"
         const val CANCELADA = "Hola {cliente}, tu cita de {servicio} del {fecha} a las {hora} fue CANCELADA " +
             "porque no llegaste. Si quieres, escríbenos para agendar otra. 💈"
         const val RECORDATORIO = "Hola {cliente} 👋, te recordamos tu cita de {servicio} hoy {fecha} a las {hora}. " +
