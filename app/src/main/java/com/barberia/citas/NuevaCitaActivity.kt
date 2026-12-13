@@ -30,7 +30,7 @@ class NuevaCitaActivity : Activity() {
 
         val btnFecha = findViewById<Button>(R.id.btnFecha)
         val btnHora = findViewById<Button>(R.id.btnHora)
-        fun pintar() { btnFecha.text = "📅  $fecha"; btnHora.text = "🕒  ${hora.toString().take(5)}" }
+        fun pintar() { btnFecha.text = "📅  $fecha"; btnHora.text = "🕒  ${Cita.hora12(hora.toString().take(5))}" }
         pintar()
         btnFecha.setOnClickListener {
             DatePickerDialog(this, { _, y, m, d -> fecha = LocalDate.of(y, m + 1, d); pintar() },
@@ -38,7 +38,7 @@ class NuevaCitaActivity : Activity() {
         }
         btnHora.setOnClickListener {
             TimePickerDialog(this, { _, h, mi -> hora = LocalTime.of(h, mi); pintar() },
-                hora.hour, hora.minute, true).show()
+                hora.hour, hora.minute, false).show()
         }
         findViewById<Button>(R.id.btnGuardar).setOnClickListener { guardar() }
         // 💬 Elegir al cliente de los chats recientes del WhatsApp de la barbería (aunque no esté en contactos)

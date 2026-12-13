@@ -34,9 +34,17 @@ class CitasWidgetServicio : RemoteViewsService() {
             }
             val c = f as Cita
             return RemoteViews(ctx.packageName, R.layout.widget_fila).apply {
-                setTextViewText(R.id.wfHora, c.hora)
-                setTextViewText(R.id.wfCliente, c.cliente)
-                setTextViewText(R.id.wfServicio, c.servicio)
+                setTextViewText(R.id.wfHora, c.hora12.replace(" a. m.", "a").replace(" p. m.", "p"))
+                // ✓ hecha / ✕ cancelada: se distingue con símbolo, color y la palabra al lado
+                setTextViewText(R.id.wfCliente, when (c.estado) {
+                    Cita.LLEGO -> "✓ ${c.cliente}"; Cita.CANCELADA -> "✕ ${c.cliente}"; else -> c.cliente
+                })
+                setTextViewText(R.id.wfServicio, when (c.estado) {
+                    Cita.LLEGO -> "Hecha"; Cita.CANCELADA -> "Cancelada"; else -> c.servicio
+                })
+                setTextColor(R.id.wfServicio, when (c.estado) {
+                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFF9C9482.toInt()
+                })
                 val tenue = c.estado != Cita.PENDIENTE
                 setTextColor(R.id.wfCliente, if (tenue) 0xFF9C9482.toInt() else 0xFFF4EFE4.toInt())
                 setTextColor(R.id.wfHora, when (c.estado) {

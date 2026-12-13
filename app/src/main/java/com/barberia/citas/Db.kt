@@ -16,7 +16,16 @@ data class Cita(
     val hora: String,
     val estado: String = PENDIENTE,
 ) {
+    /** Hora normal para mostrar: "14:30" → "2:30 p. m." (se guarda en formato de 24 h). */
+    val hora12: String get() = Cita.hora12(hora)
+
     companion object {
+        fun hora12(h: String): String = try {
+            val t = java.time.LocalTime.parse(h)
+            val hh = if (t.hour % 12 == 0) 12 else t.hour % 12
+            "$hh:${"%02d".format(t.minute)} ${if (t.hour < 12) "a. m." else "p. m."}"
+        } catch (e: Exception) { h }
+
         const val PENDIENTE = "pendiente"
         const val LLEGO = "llegó"
         const val CANCELADA = "cancelada"

@@ -71,7 +71,7 @@ class MainActivity : Activity() {
 
     private fun opciones(c: Cita) {
         val ops = arrayOf("✅ Llegó", "❌ Cancelar y avisarle", "⏰ Mandarle recordatorio", "🗑️ Borrar")
-        AlertDialog.Builder(this).setTitle("${c.hora} · ${c.cliente}").setItems(ops) { _, i ->
+        AlertDialog.Builder(this).setTitle("${c.hora12} · ${c.cliente}").setItems(ops) { _, i ->
             when (i) {
                 0 -> { db.cambiarEstado(c.id, Cita.LLEGO); Bot.quitar(this, c.id) }
                 1 -> { db.cambiarEstado(c.id, Cita.CANCELADA); Bot.quitar(this, c.id); mandar(c, Bot.mensajeCancelada(this, c)) }
@@ -80,6 +80,18 @@ class MainActivity : Activity() {
             }
             cargar()
         }.show()
+    }
+
+    /** Pregunta antes de cancelar; si se confirma, avisa al cliente (si el mensaje de cancelada está activo). */
+    private fun cancelar(c: Cita) {
+        AlertDialog.Builder(this).setTitle("¿Cancelar la cita?")
+            .setMessage("${c.cliente} · ${c.hora12}")
+            .setPositiveButton("Sí, cancelar") { _, _ ->
+                db.cambiarEstado(c.id, Cita.CANCELADA); Bot.quitar(this, c.id)
+                if (Ajustes(this).activo(Ajustes.CANCELADA_ON)) mandar(c, Bot.mensajeCancelada(this, c))
+                cargar()
+            }
+            .setNegativeButton("No", null).show()
     }
 
     /** Lo manda el bot (WhatsApp de la barbería o SMS); si no se puede, abre WhatsApp con el texto listo. */
@@ -116,7 +128,15 @@ class MainActivity : Activity() {
         override fun getView(p: Int, v: View?, parent: ViewGroup): View {
             val vista = v ?: layoutInflater.inflate(R.layout.item_cita, parent, false)
             val c = citas[p]
-            vista.findViewById<TextView>(R.id.itemHora).text = c.hora
+            vista.findViewById<TextView>(R.id.itemHora).text = c.hora12.replace(" ", "\n").replace("\nm.", " m.")
+            // Botones rápidos: ✓ llegó / ✕ cancelar (solo si la cita está pendiente)
+            val pendiente = c.estado == Cita.PENDIENTE
+            vista.findViewById<View>(R.id.itemBotones).visibility = if (pendiente) View.VISIBLE else View.GONE
+            vista.findViewById<TextView>(R.id.itemEstado).visibility = if (pendiente) View.GONE else View.VISIBLE
+            vista.findViewById<Button>(R.id.itemLlego).setOnClickListener {
+                db.cambiarEstado(c.id, Cita.LLEGO); Bot.quitar(this@MainActivity, c.id); cargar()
+            }
+            vista.findViewById<Button>(R.id.itemCancelar).setOnClickListener { cancelar(c) }
             vista.findViewById<TextView>(R.id.itemCliente).text = c.cliente
             vista.findViewById<TextView>(R.id.itemDetalle).text = "${c.servicio} · ${c.telefono}"
             val estado = vista.findViewById<TextView>(R.id.itemEstado)

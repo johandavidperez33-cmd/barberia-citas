@@ -74,7 +74,7 @@ object Bot {
         actualizarWidget(ctx)
         // Mensaje de cancelada apagado en ⚙️: se cancela igual, pero sin escribirle al cliente
         val como = if (Ajustes(ctx).activo(Ajustes.CANCELADA_ON)) Envio.enviar(ctx, c.telefono, mensajeCancelada(ctx, c)) else null
-        notificar(ctx, c, "❌ ${c.cliente} no llegó (${c.hora})",
+        notificar(ctx, c, "❌ ${c.cliente} no llegó (${c.hora12})",
             if (como != null) "Se le avisó por $como." else "Toca para avisarle por WhatsApp.",
             mensajeCancelada(ctx, c))
     }
@@ -84,7 +84,7 @@ object Bot {
         val c = Db(ctx).buscar(id) ?: return
         if (c.estado != Cita.PENDIENTE || !Ajustes(ctx).activo(Ajustes.RECORDATORIO_ON)) return
         val como = Envio.enviar(ctx, c.telefono, mensajeRecordatorio(ctx, c))
-        if (como == null) notificar(ctx, c, "⏰ Recordar a ${c.cliente} (${c.hora})",
+        if (como == null) notificar(ctx, c, "⏰ Recordar a ${c.cliente} (${c.hora12})",
             "No se pudo enviar solo. Toca para mandarlo por WhatsApp.", mensajeRecordatorio(ctx, c))
     }
 

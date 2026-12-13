@@ -53,6 +53,6 @@ class Ajustes(ctx: Context) {
 
         fun llenar(plantilla: String, c: Cita) = plantilla
             .replace("{cliente}", c.cliente).replace("{servicio}", c.servicio)
-            .replace("{fecha}", c.fecha).replace("{hora}", c.hora)
+            .replace("{fecha}", c.fecha).replace("{hora}", c.hora12)
     }
 }

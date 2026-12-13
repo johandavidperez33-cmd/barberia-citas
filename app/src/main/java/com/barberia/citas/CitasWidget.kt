@@ -23,7 +23,7 @@ class CitasWidget : AppWidgetProvider() {
 
             val v = RemoteViews(ctx.packageName, R.layout.widget_citas)
             v.setTextViewText(R.id.wTotal, if (activas.size == 1) "1 cita" else "${activas.size} citas")
-            v.setTextViewText(R.id.wProxima, prox?.let { "· ${it.hora} ${it.cliente}" } ?: "")
+            v.setTextViewText(R.id.wProxima, prox?.let { "· ${it.hora12} ${it.cliente}" } ?: "")
 
             val abrirApp = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
