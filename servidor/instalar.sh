@@ -17,9 +17,12 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=$DIR/servidor
-ExecStart=/bin/bash -c 'CLAVE=\$(cat clave.txt) exec node bot.js'
+ExecStart=/bin/bash -c 'CLAVE=\$(cat clave.txt) exec node --max-old-space-size=64 --optimize-for-size bot.js'
 Restart=always
 RestartSec=5
+# Poca RAM: normalmente usa ~60-80 MB; si pasa de 150 MB se reinicia solo
+MemoryHigh=120M
+MemoryMax=150M
 Environment=PUERTO=8100
 
 [Install]
