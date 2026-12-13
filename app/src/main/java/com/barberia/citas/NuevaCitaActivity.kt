@@ -3,7 +3,9 @@ package com.barberia.citas
 import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Intent
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -41,7 +43,31 @@ class NuevaCitaActivity : Activity() {
                 hora.hour, hora.minute, true).show()
         }
         findViewById<Button>(R.id.btnGuardar).setOnClickListener { guardar() }
+        // 📇 Elegir de los contactos (celular + Gmail; los de WhatsApp son los mismos). No necesita permiso.
+        findViewById<Button>(R.id.btnContacto).setOnClickListener {
+            try {
+                startActivityForResult(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), ELEGIR_CONTACTO)
+            } catch (e: Exception) { aviso("No se pudo abrir los contactos") }
+        }
     }
+
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        super.onActivityResult(req, res, data)
+        val uri = data?.data
+        if (req != ELEGIR_CONTACTO || res != RESULT_OK || uri == null) return
+        try {
+            contentResolver.query(uri, arrayOf(
+                ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ), null, null, null)?.use { c ->
+                if (!c.moveToFirst()) return
+                findViewById<EditText>(R.id.edTelefono).setText(c.getString(0)?.filter { it.isDigit() || it == '+' } ?: "")
+                val nombre = findViewById<EditText>(R.id.edCliente)
+                if (nombre.text.isBlank()) nombre.setText(c.getString(1) ?: "")
+            }
+        } catch (e: Exception) { aviso("No se pudo leer el contacto") }
+    }
+
+    companion object { private const val ELEGIR_CONTACTO = 31 }
 
     private fun guardar() {
         val cliente = findViewById<EditText>(R.id.edCliente).text.toString().trim()
