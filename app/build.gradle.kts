@@ -32,6 +32,8 @@ android {
         }
     }
 
+    buildFeatures { buildConfig = true }
+
     buildTypes {
         debug { if (archivoFirma != null) signingConfig = signingConfigs.getByName("fija") }
         release { isMinifyEnabled = false }

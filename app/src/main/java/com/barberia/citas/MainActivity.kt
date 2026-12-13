@@ -17,6 +17,7 @@ import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
+import android.widget.Toast
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -43,8 +44,18 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnNueva).setOnClickListener {
             startActivity(Intent(this, NuevaCitaActivity::class.java).putExtra("fecha", dia.toString()))
         }
+        findViewById<Button>(R.id.btnMes).setOnClickListener {
+            startActivityForResult(Intent(this, MesActivity::class.java).putExtra("fecha", dia.toString()), 7)
+        }
+        findViewById<Button>(R.id.btnAjustes).setOnClickListener { startActivity(Intent(this, AjustesActivity::class.java)) }
         findViewById<ListView>(R.id.lista).setOnItemClickListener { _, _, pos, _ -> opciones(citas[pos]) }
         pedirPermisos()
+        Actualizador.revisar(this)
+    }
+
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        super.onActivityResult(req, res, data)
+        data?.getStringExtra("fecha")?.let { dia = LocalDate.parse(it) }
     }
 
     override fun onResume() { super.onResume(); cargar() }
@@ -60,16 +71,27 @@ class MainActivity : Activity() {
     }
 
     private fun opciones(c: Cita) {
-        val ops = arrayOf("✅ Llegó", "❌ Cancelar y avisar por WhatsApp", "💬 Escribirle por WhatsApp", "🗑️ Borrar")
+        val ops = arrayOf("✅ Llegó", "❌ Cancelar y avisarle", "⏰ Mandarle recordatorio", "🗑️ Borrar")
         AlertDialog.Builder(this).setTitle("${c.hora} · ${c.cliente}").setItems(ops) { _, i ->
             when (i) {
                 0 -> { db.cambiarEstado(c.id, Cita.LLEGO); Bot.quitar(this, c.id) }
-                1 -> { db.cambiarEstado(c.id, Cita.CANCELADA); Bot.quitar(this, c.id); abrir(Bot.intentWhatsApp(c)) }
-                2 -> abrir(Bot.intentWhatsApp(c, "Hola ${c.cliente}, te recordamos tu cita de ${c.servicio} el ${c.fecha} a las ${c.hora}. 💈"))
+                1 -> { db.cambiarEstado(c.id, Cita.CANCELADA); Bot.quitar(this, c.id); mandar(c, Bot.mensajeCancelada(this, c)) }
+                2 -> mandar(c, Bot.mensajeRecordatorio(this, c))
                 3 -> { db.borrar(c.id); Bot.quitar(this, c.id) }
             }
             cargar()
         }.show()
+    }
+
+    /** Lo manda el bot (WhatsApp de Asuna o SMS); si no se puede, abre WhatsApp con el texto listo. */
+    private fun mandar(c: Cita, texto: String) {
+        Thread {
+            val como = Envio.enviar(this, c.telefono, texto)
+            runOnUiThread {
+                if (como != null) Toast.makeText(this, "✅ Enviado por $como", Toast.LENGTH_SHORT).show()
+                else abrir(Bot.intentWhatsApp(c, texto))
+            }
+        }.start()
     }
 
     private fun abrir(i: Intent) = try { startActivity(i) } catch (e: Exception) {

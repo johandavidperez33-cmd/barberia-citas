@@ -11,68 +11,80 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.telephony.SmsManager
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * El "minibot": revisa cada cita cuando pasa su hora + tolerancia.
- * Si sigue pendiente (no se marcó "llegó"), la cancela y avisa al cliente.
+ * El "minibot":
+ *  - Recordatorio: X minutos antes de la cita le escribe al cliente.
+ *  - Cancelación: si pasa la hora + tolerancia y no se marcó "llegó", la cancela y le avisa.
  */
 object Bot {
-    const val TOLERANCIA_MIN = 15L
     private const val CANAL = "citas"
+    const val REVISAR = "revisar"
+    const val RECORDAR = "recordar"
 
-    fun mensajeCancelada(c: Cita) =
-        "Hola ${c.cliente}, tu cita de ${c.servicio} del ${c.fecha} a las ${c.hora} fue CANCELADA " +
-            "porque no llegaste. Si quieres, escríbenos para agendar otra. 💈"
+    fun mensajeCancelada(ctx: Context, c: Cita) = Ajustes.llenar(Ajustes(ctx).textoCancelada, c)
+    fun mensajeRecordatorio(ctx: Context, c: Cita) = Ajustes.llenar(Ajustes(ctx).textoRecordatorio, c)
 
-    /** Programa la revisión de una cita. */
+    private fun momento(c: Cita) = LocalDateTime.of(LocalDate.parse(c.fecha), LocalTime.parse(c.hora))
+    private fun ms(t: LocalDateTime) = t.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    /** Programa recordatorio y revisión de una cita. */
     fun programar(ctx: Context, c: Cita, revisarSiYaPaso: Boolean = false) {
-        val cuando = LocalDateTime.of(LocalDate.parse(c.fecha), LocalTime.parse(c.hora))
-            .plusMinutes(TOLERANCIA_MIN)
-        var ms = cuando.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        if (ms < System.currentTimeMillis()) {
-            if (!revisarSiYaPaso) return
-            ms = System.currentTimeMillis() + 60_000 // el celular estaba apagado: revisa en 1 minuto
+        val a = Ajustes(ctx)
+        val ahora = System.currentTimeMillis()
+        if (a.recordatorio > 0) {
+            val r = ms(momento(c).minusMinutes(a.recordatorio))
+            if (r > ahora) alarma(ctx, r, intento(ctx, c.id, RECORDAR))
         }
+        var t = ms(momento(c).plusMinutes(a.tolerancia))
+        if (t < ahora) {
+            if (!revisarSiYaPaso) return
+            t = ahora + 60_000 // el celular estaba apagado: revisa en 1 minuto
+        }
+        alarma(ctx, t, intento(ctx, c.id, REVISAR))
+    }
+
+    private fun alarma(ctx: Context, ms: Long, pi: PendingIntent) {
         val am = ctx.getSystemService(AlarmManager::class.java)
-        val pi = intentoRevision(ctx, c.id)
         if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
     }
 
     fun quitar(ctx: Context, id: Long) {
-        ctx.getSystemService(AlarmManager::class.java).cancel(intentoRevision(ctx, id))
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        am.cancel(intento(ctx, id, REVISAR)); am.cancel(intento(ctx, id, RECORDAR))
     }
 
-    private fun intentoRevision(ctx: Context, id: Long): PendingIntent = PendingIntent.getBroadcast(
-        ctx, id.toInt(),
-        Intent(ctx, RevisarCitaReceiver::class.java).putExtra("id", id),
+    private fun intento(ctx: Context, id: Long, accion: String): PendingIntent = PendingIntent.getBroadcast(
+        ctx, (id * 2 + if (accion == RECORDAR) 1 else 0).toInt(),
+        Intent(ctx, RevisarCitaReceiver::class.java).setAction(accion).putExtra("id", id),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** Se llama cuando vence la tolerancia. */
+    /** Se llama cuando vence la tolerancia (en un hilo aparte: usa internet). */
     fun revisar(ctx: Context, id: Long) {
         val db = Db(ctx)
         val c = db.buscar(id) ?: return
         if (c.estado != Cita.PENDIENTE) return
         db.cambiarEstado(id, Cita.CANCELADA)
-        val sms = enviarSms(ctx, c)
-        notificar(ctx, c, sms)
         actualizarWidget(ctx)
+        val como = Envio.enviar(ctx, c.telefono, mensajeCancelada(ctx, c))
+        notificar(ctx, c, "❌ ${c.cliente} no llegó (${c.hora})",
+            if (como != null) "Se le avisó por $como." else "Toca para avisarle por WhatsApp.",
+            mensajeCancelada(ctx, c))
     }
 
-    /** SMS automático (si diste el permiso). */
-    private fun enviarSms(ctx: Context, c: Cita): Boolean {
-        if (ctx.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return false
-        return try {
-            val sm = ctx.getSystemService(SmsManager::class.java)
-            sm.sendMultipartTextMessage(c.telefono, null, sm.divideMessage(mensajeCancelada(c)), null, null)
-            true
-        } catch (e: Exception) { false }
+    /** Recordatorio antes de la cita (en un hilo aparte). */
+    fun recordar(ctx: Context, id: Long) {
+        val c = Db(ctx).buscar(id) ?: return
+        if (c.estado != Cita.PENDIENTE) return
+        val como = Envio.enviar(ctx, c.telefono, mensajeRecordatorio(ctx, c))
+        if (como == null) notificar(ctx, c, "⏰ Recordar a ${c.cliente} (${c.hora})",
+            "No se pudo enviar solo. Toca para mandarlo por WhatsApp.", mensajeRecordatorio(ctx, c))
     }
 
     /** Número para WhatsApp: si tiene 10 dígitos le pone el 57 de Colombia. */
@@ -81,23 +93,22 @@ object Bot {
         return if (d.length == 10) "57$d" else d
     }
 
-    fun intentWhatsApp(c: Cita, texto: String = mensajeCancelada(c)) = Intent(
+    fun intentWhatsApp(c: Cita, texto: String) = Intent(
         Intent.ACTION_VIEW,
         Uri.parse("https://wa.me/${numeroWhatsApp(c.telefono)}?text=${Uri.encode(texto)}"),
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    private fun notificar(ctx: Context, c: Cita, smsEnviado: Boolean) {
+    private fun notificar(ctx: Context, c: Cita, titulo: String, texto: String, mensaje: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CANAL, "Citas", NotificationManager.IMPORTANCE_HIGH))
         if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val wa = PendingIntent.getActivity(
-            ctx, c.id.toInt(), intentWhatsApp(c),
+            ctx, c.id.toInt(), intentWhatsApp(c, mensaje),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val texto = if (smsEnviado) "Se le envió SMS de cita cancelada." else "Toca para avisarle por WhatsApp."
         val n = android.app.Notification.Builder(ctx, CANAL)
             .setSmallIcon(R.drawable.ic_tijeras)
-            .setContentTitle("❌ ${c.cliente} no llegó (${c.hora})")
+            .setContentTitle(titulo)
             .setContentText(texto)
             .setContentIntent(wa)
             .addAction(android.app.Notification.Action.Builder(null, "Enviar WhatsApp", wa).build())

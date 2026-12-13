@@ -1,0 +1,39 @@
+package com.barberia.citas
+
+import android.content.Context
+
+/** Ajustes guardados en el celular (se cambian en la pantalla ⚙️ Ajustes). */
+class Ajustes(ctx: Context) {
+    private val p = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+
+    var servidor: String
+        get() = p.getString("servidor", "https://asunabot.com")!!
+        set(v) = p.edit().putString("servidor", v.trim().trimEnd('/')).apply()
+    var clave: String
+        get() = p.getString("clave", "")!!
+        set(v) = p.edit().putString("clave", v).apply()
+    var tolerancia: Long
+        get() = p.getLong("tolerancia", 15)
+        set(v) = p.edit().putLong("tolerancia", v).apply()
+    /** Minutos antes de la cita para el recordatorio (0 = no mandar). */
+    var recordatorio: Long
+        get() = p.getLong("recordatorio", 60)
+        set(v) = p.edit().putLong("recordatorio", v).apply()
+    var textoCancelada: String
+        get() = p.getString("tCancelada", CANCELADA)!!
+        set(v) = p.edit().putString("tCancelada", v).apply()
+    var textoRecordatorio: String
+        get() = p.getString("tRecordatorio", RECORDATORIO)!!
+        set(v) = p.edit().putString("tRecordatorio", v).apply()
+
+    companion object {
+        const val CANCELADA = "Hola {cliente}, tu cita de {servicio} del {fecha} a las {hora} fue CANCELADA " +
+            "porque no llegaste. Si quieres, escríbenos para agendar otra. 💈"
+        const val RECORDATORIO = "Hola {cliente} 👋, te recordamos tu cita de {servicio} hoy {fecha} a las {hora}. " +
+            "¡Te esperamos! 💈"
+
+        fun llenar(plantilla: String, c: Cita) = plantilla
+            .replace("{cliente}", c.cliente).replace("{servicio}", c.servicio)
+            .replace("{fecha}", c.fecha).replace("{hora}", c.hora)
+    }
+}

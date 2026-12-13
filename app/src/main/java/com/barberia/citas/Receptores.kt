@@ -9,7 +9,13 @@ import java.time.LocalDate
 class RevisarCitaReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val id = intent.getLongExtra("id", -1)
-        if (id > 0) Bot.revisar(ctx, id)
+        if (id <= 0) return
+        val fin = goAsync() // usa internet: se hace en un hilo aparte
+        Thread {
+            try {
+                if (intent.action == Bot.RECORDAR) Bot.recordar(ctx, id) else Bot.revisar(ctx, id)
+            } finally { fin.finish() }
+        }.start()
     }
 }
 
