@@ -22,6 +22,7 @@ class NuevaCitaActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         setContentView(R.layout.activity_nueva)
+        Marco.aplicar(this)
         intent.getStringExtra("fecha")?.let { fecha = LocalDate.parse(it) }
 
         val servicios = resources.getStringArray(R.array.servicios)

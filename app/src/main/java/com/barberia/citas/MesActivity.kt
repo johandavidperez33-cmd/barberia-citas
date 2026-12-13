@@ -52,6 +52,7 @@ class MesActivity : Activity() {
         grilla = GridLayout(this).apply { columnCount = 7 }
         raiz.addView(grilla)
         setContentView(android.widget.ScrollView(this).apply { addView(raiz) })
+        Marco.aplicar(this)
         pintar()
     }
 

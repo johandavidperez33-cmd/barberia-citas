@@ -18,9 +18,40 @@ class AjustesActivity : Activity() {
         title = "Ajustes"
         val a = Ajustes(this)
         val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 24, 32, 24) }
-        fun etiqueta(t: String) = raiz.addView(TextView(this).apply { text = t; setPadding(0, 28, 0, 6); textSize = 14f; setTextColor(getColor(R.color.dorado_claro)) })
+        val dp = resources.displayMetrics.density
+        /** 📂 Categoría plegable: un título que al tocarlo abre o cierra sus opciones. */
+        fun categoria(titulo: String): LinearLayout {
+            val caja = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE
+                setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), (12 * dp).toInt())
+            }
+            val cab = TextView(this).apply {
+                text = "▸  $titulo"; textSize = 16f; setTextColor(getColor(R.color.dorado))
+                typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+                setBackgroundResource(R.drawable.tarjeta)
+                setPadding((16 * dp).toInt(), (16 * dp).toInt(), (16 * dp).toInt(), (16 * dp).toInt())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = (10 * dp).toInt() }
+                setOnClickListener {
+                    val abrir = caja.visibility != android.view.View.VISIBLE
+                    caja.visibility = if (abrir) android.view.View.VISIBLE else android.view.View.GONE
+                    text = (if (abrir) "▾  " else "▸  ") + titulo
+                }
+            }
+            raiz.addView(cab); raiz.addView(caja)
+            return caja
+        }
+        val catWhats = categoria("🤖 WhatsApp y bot")
+        val catTiempos = categoria("⏱️ Tiempos")
+        val catMensajes = categoria("💬 Mensajes a clientes")
+        val catActivos = categoria("✅ Mensajes activos")
+        val catAuto = categoria("🤖 Respuestas automáticas")
+        val catApp = categoria("🔄 Actualización")
+        /** Dónde se van poniendo las opciones (la categoría actual). */
+        var destino: LinearLayout = catWhats
+        fun etiqueta(t: String) = destino.addView(TextView(this).apply { text = t; setPadding(0, 28, 0, 6); textSize = 14f; setTextColor(getColor(R.color.dorado_claro)) })
         fun campo(v: String, tipo: Int = InputType.TYPE_CLASS_TEXT) =
-            EditText(this).apply { setText(v); inputType = tipo }.also { raiz.addView(it) }
+            EditText(this).apply { setText(v); inputType = tipo }.also { destino.addView(it) }
 
         etiqueta("🤖 Dirección del bot de la barbería")
         val servidor = campo(a.servidor, InputType.TYPE_TEXT_VARIATION_URI)
@@ -28,11 +59,12 @@ class AjustesActivity : Activity() {
         val clave = campo(a.clave, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         etiqueta("📱 WhatsApp de la barbería (con 57, ej: 573001234567)")
         val numBarberia = campo("", InputType.TYPE_CLASS_PHONE)
-        val estado = TextView(this).also { raiz.addView(it) }
+        val estado = TextView(this).also { destino.addView(it) }
         fun hilo(tarea: () -> String) = Thread {
             val r = try { tarea() } catch (e: Exception) { "❌ ${e.message}" }
             runOnUiThread { estado.text = r }
         }.start()
+        destino = catTiempos
         etiqueta("⏱️ Minutos de espera antes de cancelar")
         val tol = campo("${a.tolerancia}", InputType.TYPE_CLASS_NUMBER)
         etiqueta("⏰ Recordatorio: minutos antes de la cita (0 = no mandar)")
@@ -41,7 +73,7 @@ class AjustesActivity : Activity() {
 
         /** Botón "💾 Guardar" debajo de cada mensaje: guarda solo ese texto. alBot = también lo manda al bot. */
         fun botonGuardar(alBot: Boolean = false, guardarTexto: () -> Unit) {
-            raiz.addView(Button(this, null, 0, R.style.BotonBorde).apply {
+            destino.addView(Button(this, null, 0, R.style.BotonBorde).apply {
                 text = "💾 Guardar"
                 tag = "guardar_mensaje"
                 textSize = 14f
@@ -61,6 +93,7 @@ class AjustesActivity : Activity() {
                 }
             })
         }
+        destino = catMensajes
         etiqueta("✅ Mensaje de cita agendada")
         val tAge = campo(a.textoAgendada, multilinea)
         botonGuardar { a.textoAgendada = tAge.text.toString().ifBlank { Ajustes.AGENDADA } }
@@ -71,16 +104,18 @@ class AjustesActivity : Activity() {
         val tRec = campo(a.textoRecordatorio, multilinea)
         botonGuardar { a.textoRecordatorio = tRec.text.toString().ifBlank { Ajustes.RECORDATORIO } }
 
-        etiqueta("✅ Mensajes activos (apaga los que no quieras)")
+        destino = catActivos
+        etiqueta("Apaga los que no quieras")
         val interruptores = listOf(
             Ajustes.AGENDADA_ON to "Cita agendada", Ajustes.RECORDATORIO_ON to "Recordatorio",
             Ajustes.CANCELADA_ON to "Cita cancelada", Ajustes.PRECIOS_ON to "Precios (respuesta automática)",
             Ajustes.HORARIOS_ON to "Horarios (respuesta automática)",
         ).map { (clave, nombre) ->
             clave to android.widget.Switch(this).apply { text = nombre; isChecked = a.activo(clave); textSize = 16f }
-                .also { raiz.addView(it) }
+                .also { destino.addView(it) }
         }
-        etiqueta("🤖 Respuestas automáticas (el bot contesta solo cuando el cliente escribe)")
+        destino = catAuto
+        etiqueta("El bot contesta solo cuando el cliente escribe")
         etiqueta("💲 Precios (cuando escriben \"precios\", \"cuánto\"…)")
         val tPre = campo(a.textoPrecios, multilinea)
         botonGuardar(alBot = true) { a.textoPrecios = tPre.text.toString().ifBlank { Ajustes.PRECIOS } }
@@ -101,7 +136,8 @@ class AjustesActivity : Activity() {
             a.textoRecordatorio = tRec.text.toString().ifBlank { Ajustes.RECORDATORIO }
         }
 
-        raiz.addView(Button(this).apply {
+        destino = catWhats
+        destino.addView(Button(this).apply {
             text = "🔗 Pedir código de vinculación"
             setOnClickListener {
                 guardar()
@@ -114,7 +150,7 @@ class AjustesActivity : Activity() {
                 }
             }
         })
-        raiz.addView(Button(this).apply {
+        destino.addView(Button(this).apply {
             text = "📶 ¿Está conectado?"
             setOnClickListener {
                 guardar()
@@ -124,6 +160,25 @@ class AjustesActivity : Activity() {
                     else "❌ No conectado${e.optString("numero").let { if (it.isNotEmpty()) " ($it)" else "" }}"
                 }
             }
+        })
+        etiqueta("🧪 Probar el bot: número que recibe la prueba")
+        val prueba = campo("", InputType.TYPE_CLASS_PHONE)
+        destino.addView(Button(this).apply {
+            text = "Enviar mensaje de prueba por WhatsApp"
+            setOnClickListener {
+                guardar()
+                val num = Bot.numeroWhatsApp(prueba.text.toString())
+                Thread {
+                    val r = try { Envio.porWhatsApp(a, num, "✅ Prueba de Barber Camaleón: el bot está conectado. 💈"); "✅ Enviado" }
+                    catch (e: Exception) { "❌ No se pudo: ${e.message}" }
+                    runOnUiThread { Toast.makeText(this@AjustesActivity, r, Toast.LENGTH_LONG).show() }
+                }.start()
+            }
+        })
+        destino = catApp
+        destino.addView(Button(this).apply {
+            text = "🔄 Buscar actualización (versión ${packageManager.getPackageInfo(packageName, 0).versionName})"
+            setOnClickListener { Actualizador.revisar(this@AjustesActivity, avisarSiNoHay = true) }
         })
         raiz.addView(Button(this).apply {
             text = "💾 Guardar"
@@ -139,32 +194,15 @@ class AjustesActivity : Activity() {
                 finish()
             }
         })
-        etiqueta("🧪 Probar el bot: número que recibe la prueba")
-        val prueba = campo("", InputType.TYPE_CLASS_PHONE)
-        raiz.addView(Button(this).apply {
-            text = "Enviar mensaje de prueba por WhatsApp"
-            setOnClickListener {
-                guardar()
-                val num = Bot.numeroWhatsApp(prueba.text.toString())
-                Thread {
-                    val r = try { Envio.porWhatsApp(a, num, "✅ Prueba de Barbería Citas: el bot está conectado. 💈"); "✅ Enviado" }
-                    catch (e: Exception) { "❌ No se pudo: ${e.message}" }
-                    runOnUiThread { Toast.makeText(this@AjustesActivity, r, Toast.LENGTH_LONG).show() }
-                }.start()
-            }
-        })
-        raiz.addView(Button(this).apply {
-            text = "🔄 Buscar actualización (versión ${packageManager.getPackageInfo(packageName, 0).versionName})"
-            setOnClickListener { Actualizador.revisar(this@AjustesActivity, avisarSiNoHay = true) }
-        })
         // Separación entre los botones (antes quedaban pegados)
         val sep = (12 * resources.displayMetrics.density).toInt()
-        for (i in 0 until raiz.childCount) {
-            val v = raiz.getChildAt(i)
+        for (grupo in listOf(raiz, catWhats, catTiempos, catMensajes, catActivos, catAuto, catApp)) for (i in 0 until grupo.childCount) {
+            val v = grupo.getChildAt(i)
             if (v is Button && v.tag != "guardar_mensaje") v.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = sep }
         }
         setContentView(ScrollView(this).apply { addView(raiz) })
+        Marco.aplicar(this)
     }
 }

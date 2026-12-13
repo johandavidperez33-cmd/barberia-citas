@@ -23,6 +23,7 @@ class RevisarCitaReceiver : BroadcastReceiver() {
 class InicioReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        AvisoActualizacion.programar(ctx)
         Db(ctx).pendientesDesde(LocalDate.now().minusDays(1).toString()).forEach { Bot.programar(ctx, it, revisarSiYaPaso = true) }
         Bot.actualizarWidget(ctx)
     }

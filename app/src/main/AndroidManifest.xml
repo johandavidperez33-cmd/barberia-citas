@@ -38,6 +38,7 @@
         </provider>
 
         <receiver android:name=".RevisarCitaReceiver" android:exported="false" />
+        <receiver android:name=".AvisoActualizacion" android:exported="false" />
 
         <receiver android:name=".InicioReceiver" android:exported="true">
             <intent-filter>

@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         setContentView(R.layout.activity_main)
+        Marco.aplicar(this)
         db = Db(this)
 
         findViewById<Button>(R.id.btnAnterior).setOnClickListener { dia = dia.minusDays(1); cargar() }
@@ -50,6 +51,7 @@ class MainActivity : Activity() {
         findViewById<ListView>(R.id.lista).setOnItemClickListener { _, _, pos, _ -> opciones(citas[pos]) }
         pedirPermisos()
         Actualizador.revisar(this)
+        AvisoActualizacion.programar(this)
     }
 
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {

@@ -15,9 +15,9 @@ import java.net.URL
 
 /** Revisa en GitHub si hay una versión nueva de la app y la instala con un toque. */
 object Actualizador {
-    private const val BASE = "https://github.com/johandavidperez33-cmd/barberia-citas/releases/download/apk/"
+    internal const val BASE = "https://github.com/johandavidperez33-cmd/barberia-citas/releases/download/apk/"
 
-    private fun descargar(url: String, timeoutLectura: Int = 30000): HttpURLConnection {
+    internal fun descargar(url: String, timeoutLectura: Int = 30000): HttpURLConnection {
         var direccion = url
         repeat(5) { // GitHub redirige a otro servidor para las descargas
             val con = URL(direccion).openConnection() as HttpURLConnection
@@ -59,7 +59,7 @@ object Actualizador {
     private fun preguntar(act: Activity, nombre: String) {
         if (act.isFinishing) return
         AlertDialog.Builder(act)
-            .setTitle("Actualización de Barbería Citas")
+            .setTitle("Actualización de Barber Camaleón")
             .setMessage("Hay una versión nueva ($nombre). Tienes la ${BuildConfig.VERSION_NAME}.\n¿Actualizar ahora? No se borra nada.")
             .setPositiveButton("Actualizar") { _, _ -> instalar(act) }
             .setNegativeButton("Después", null)
@@ -68,7 +68,7 @@ object Actualizador {
 
     private fun instalar(act: Activity) {
         if (Build.VERSION.SDK_INT >= 26 && !act.packageManager.canRequestPackageInstalls()) {
-            Toast.makeText(act, "Activa \"Permitir de esta fuente\" para Barbería Citas y vuelve a intentar", Toast.LENGTH_LONG).show()
+            Toast.makeText(act, "Activa \"Permitir de esta fuente\" para Barber Camaleón y vuelve a intentar", Toast.LENGTH_LONG).show()
             act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${act.packageName}")))
             return
         }
