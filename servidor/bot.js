@@ -66,6 +66,7 @@ function anotarContactos(lista) {
     guardarContactosPronto = setTimeout(() => fs.writeFile(ARCHIVO_CONTACTOS, JSON.stringify(contactos), () => {}), 3000);
 }
 let ultimaAgenda = 0;
+let errorAgenda = 'todavía no se ha leído';
 const esChatPrivado = jid => /@(s\.whatsapp\.net|lid)$/.test(jid || '');
 function anotarChat(m) {
     const jid = m.key?.remoteJid || '';
@@ -143,8 +144,8 @@ async function conectar() {
             setTimeout(async () => {
                 if (s !== sock || Date.now() - ultimaAgenda < 6 * 60 * 60 * 1000) return;
                 ultimaAgenda = Date.now();
-                try { await s.resyncAppState(['critical_unblock_low'], true); console.log(`📇 Contactos con nombre: ${Object.keys(contactos).length}`); }
-                catch (e) { console.error('No se pudo leer la agenda:', e.message); ultimaAgenda = 0; }
+                try { await s.resyncAppState(['critical_unblock_low'], true); errorAgenda = ''; console.log(`📇 Contactos con nombre: ${Object.keys(contactos).length}`); }
+                catch (e) { errorAgenda = e.message; console.error('No se pudo leer la agenda:', e.message); ultimaAgenda = 0; }
             }, 8000);
         }
         if (connection === 'close') {
@@ -222,7 +223,7 @@ http.createServer(async (req, res) => {
     const ruta = new URL(req.url, 'http://local').pathname;
     try {
         if (req.method === 'GET' && ruta === '/estado') {
-            return json(res, 200, { conectado, numero: conectado ? soloDigitos(sock?.user?.id?.split(':')[0]) : '' });
+            return json(res, 200, { conectado, numero: conectado ? soloDigitos(sock?.user?.id?.split(':')[0]) : '', contactos: Object.keys(contactos).length, agenda: errorAgenda });
         }
         if (req.method === 'POST' && ruta === '/codigo') {
             const { numero } = await leerCuerpo(req);

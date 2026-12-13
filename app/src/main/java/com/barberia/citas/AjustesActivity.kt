@@ -171,7 +171,8 @@ class AjustesActivity : Activity() {
                 guardar()
                 hilo {
                     val e = Envio.estado(a)
-                    if (e.optBoolean("conectado")) "✅ Conectado: ${e.optString("numero")}"
+                    if (e.optBoolean("conectado")) "✅ Conectado: ${e.optString("numero")}\n📇 Nombres de la agenda de WhatsApp: ${e.optInt("contactos")}" +
+                        e.optString("agenda").let { if (it.isNotBlank()) " ($it)" else "" }
                     else "❌ No conectado${e.optString("numero").let { if (it.isNotEmpty()) " ($it)" else "" }}"
                 }
             }

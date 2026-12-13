@@ -51,18 +51,30 @@ class NuevaCitaActivity : Activity() {
         if (code == 7) elegirDeWhatsApp(pedirPermiso = false)
     }
 
-    /** Busca el número en los contactos del celular y devuelve el nombre guardado ("" si no está). */
-    private fun nombreEnContactos(numero: String): String {
-        if (numero.isBlank() || checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return ""
-        val formas = listOf("+$numero", numero, numero.removePrefix("57")).distinct()
-        for (f in formas) try {
-            val uri = android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(f))
-            val n = contentResolver.query(uri, arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0) ?: "" else ""
-            } ?: ""
-            if (n.isNotBlank()) return n
+    /** Agenda del celular: últimos 10 dígitos del número → nombre guardado. Se arma una vez por lista. */
+    private var agenda: Map<String, String>? = null
+    private fun leerAgenda(): Map<String, String> {
+        agenda?.let { return it }
+        val m = HashMap<String, String>()
+        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) try {
+            val P = android.provider.ContactsContract.CommonDataKinds.Phone
+            contentResolver.query(P.CONTENT_URI, arrayOf(P.NUMBER, P.NORMALIZED_NUMBER, P.DISPLAY_NAME), null, null, null)?.use {
+                while (it.moveToNext()) {
+                    val nombre = it.getString(2) ?: ""
+                    if (nombre.isNotBlank()) for (col in 0..1) {
+                        val d = (it.getString(col) ?: "").filter { ch -> ch.isDigit() }
+                        if (d.length >= 7) m.putIfAbsent(d.takeLast(10), nombre)
+                    }
+                }
+            }
         } catch (_: Exception) { }
-        return ""
+        return m.also { agenda = it }
+    }
+
+    /** Nombre con el que está guardado el número en el celular ("" si no está). */
+    private fun nombreEnContactos(numero: String): String {
+        val d = numero.filter { it.isDigit() }
+        return if (d.length < 7) "" else leerAgenda()[d.takeLast(10)] ?: ""
     }
 
     private fun elegirDeWhatsApp(pedirPermiso: Boolean = true) {
@@ -73,6 +85,7 @@ class NuevaCitaActivity : Activity() {
             requestPermissions(arrayOf(android.Manifest.permission.READ_CONTACTS), 7)
             return // al responder el permiso se vuelve a abrir la lista (ver onRequestPermissionsResult)
         }
+        agenda = null // se vuelve a leer la agenda (por si agregaste a alguien)
         aviso("Buscando chats…")
         Thread {
             val lista = try { Envio.chats(a) } catch (e: Exception) { null }
@@ -95,7 +108,9 @@ class NuevaCitaActivity : Activity() {
                     }
                     "$linea\n“${c.optString("texto").take(50)}”"
                 }.toTypedArray()
-                android.app.AlertDialog.Builder(this).setTitle("💬 Chats de WhatsApp").setItems(textos) { _, i ->
+                android.app.AlertDialog.Builder(this).setTitle(
+                    if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        "💬 Chats (⚠️ sin permiso de contactos)" else "💬 Chats · ${leerAgenda().size} contactos").setItems(textos) { _, i ->
                     val c = chats[i]
                     // Si WhatsApp oculta el número, se guarda el chat (sirve igual para mandarle los mensajes)
                     findViewById<EditText>(R.id.edTelefono).setText(c.optString("numero").ifBlank { c.optString("jid") })
