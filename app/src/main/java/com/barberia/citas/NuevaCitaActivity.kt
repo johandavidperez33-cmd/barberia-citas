@@ -57,8 +57,7 @@ class NuevaCitaActivity : Activity() {
         agenda?.let { return it }
         val m = HashMap<String, String>()
         if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) try {
-            val P = android.provider.ContactsContract.CommonDataKinds.Phone
-            contentResolver.query(P.CONTENT_URI, arrayOf(P.NUMBER, P.NORMALIZED_NUMBER, P.DISPLAY_NAME), null, null, null)?.use {
+            contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf("data1", "data4", "display_name"), null, null, null)?.use {
                 while (it.moveToNext()) {
                     val nombre = it.getString(2) ?: ""
                     if (nombre.isNotBlank()) for (col in 0..1) {
