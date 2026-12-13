@@ -15,6 +15,13 @@ class CitasWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, am: AppWidgetManager, ids: IntArray) = pintar(ctx, am, ids)
 
     companion object {
+        /** Columnas del widget: lista, texto vacío y estado de las citas que muestra. */
+        private val COLUMNAS = listOf(
+            Triple(R.id.wLista1, R.id.wVacio1, Cita.PENDIENTE),
+            Triple(R.id.wLista2, R.id.wVacio2, Cita.LLEGO),
+            Triple(R.id.wLista3, R.id.wVacio3, Cita.CANCELADA),
+        )
+
         fun pintar(ctx: Context, am: AppWidgetManager, ids: IntArray) {
             val hoy = Db(ctx).delDia(LocalDate.now().toString())
             val activas = hoy.filter { it.estado != Cita.CANCELADA }
@@ -33,13 +40,18 @@ class CitasWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.wCuerpo, abrirApp)
             v.setOnClickPendingIntent(R.id.wAgendar, agendar)
 
-            // Lista que crece con las citas (secciones: hoy, completadas, canceladas)
-            v.setRemoteAdapter(R.id.wLista, Intent(ctx, CitasWidgetServicio::class.java))
-            v.setEmptyView(R.id.wLista, R.id.wVacio)
-            v.setPendingIntentTemplate(R.id.wLista, PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
+            // 3 columnas: cada una con su propia lista que se desliza
+            val plantilla = PendingIntent.getActivity(ctx, 2, Intent(ctx, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            for ((lista, vacio, estado) in COLUMNAS) {
+                val i = Intent(ctx, CitasWidgetServicio::class.java).putExtra("estado", estado)
+                i.data = android.net.Uri.parse("citas://columna/$estado") // distinto por columna
+                v.setRemoteAdapter(lista, i)
+                v.setEmptyView(lista, vacio)
+                v.setPendingIntentTemplate(lista, plantilla)
+            }
             am.updateAppWidget(ids, v)
-            am.notifyAppWidgetViewDataChanged(ids, R.id.wLista)
+            for (col in COLUMNAS) am.notifyAppWidgetViewDataChanged(ids, col.first)
         }
     }
 }

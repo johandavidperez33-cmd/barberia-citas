@@ -2,61 +2,46 @@ package com.barberia.citas
 
 import android.content.Context
 import android.content.Intent
+import android.text.SpannableString
+import android.text.style.StrikethroughSpan
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import java.time.LocalDate
 
-/** Llena la lista del widget: secciones "Hoy", "Completadas" y "Canceladas" con las citas del día. */
+/** Llena UNA columna del widget. El extra "estado" dice cuál: pendientes, hechas o canceladas. */
 class CitasWidgetServicio : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Fabrica(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Fabrica(applicationContext, intent.getStringExtra("estado") ?: Cita.PENDIENTE)
 
-    private class Fabrica(private val ctx: Context) : RemoteViewsFactory {
-        /** Cada fila es un título de sección (String) o una cita. */
-        private var filas: List<Any> = emptyList()
+    private class Fabrica(private val ctx: Context, private val estado: String) : RemoteViewsFactory {
+        private var citas: List<Cita> = emptyList()
 
         override fun onDataSetChanged() {
-            val hoy = Db(ctx).delDia(LocalDate.now().toString())
-            val r = mutableListOf<Any>()
-            fun seccion(titulo: String, lista: List<Cita>) {
-                if (lista.isEmpty()) return
-                r.add("$titulo · ${lista.size}"); r.addAll(lista)
-            }
-            seccion("✂ CITAS DE HOY", hoy.filter { it.estado == Cita.PENDIENTE })
-            seccion("✓ COMPLETADAS", hoy.filter { it.estado == Cita.LLEGO })
-            seccion("✕ CANCELADAS", hoy.filter { it.estado == Cita.CANCELADA })
-            filas = r
+            citas = Db(ctx).delDia(LocalDate.now().toString()).filter { it.estado == estado }
         }
 
         override fun getViewAt(pos: Int): RemoteViews {
-            val f = filas.getOrNull(pos) ?: return RemoteViews(ctx.packageName, R.layout.widget_seccion)
-            if (f is String) return RemoteViews(ctx.packageName, R.layout.widget_seccion).apply {
-                setTextViewText(R.id.wsTitulo, f)
+            val v = RemoteViews(ctx.packageName, R.layout.widget_fila)
+            val c = citas.getOrNull(pos) ?: return v
+            val color = when (estado) {
+                Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFFF3D98B.toInt()
             }
-            val c = f as Cita
-            return RemoteViews(ctx.packageName, R.layout.widget_fila).apply {
-                setTextViewText(R.id.wfHora, c.hora12.replace(" a. m.", "a").replace(" p. m.", "p"))
-                // ✓ hecha / ✕ cancelada: se distingue con símbolo, color y la palabra al lado
-                setTextViewText(R.id.wfCliente, when (c.estado) {
-                    Cita.LLEGO -> "✓ ${c.cliente}"; Cita.CANCELADA -> android.text.SpannableString("✕ ${c.cliente}").apply { setSpan(android.text.style.StrikethroughSpan(), 2, length, 0) }; else -> c.cliente
-                })
-                setTextViewText(R.id.wfServicio, when (c.estado) {
-                    Cita.LLEGO -> "Hecha"; Cita.CANCELADA -> "Cancelada"; else -> c.servicio
-                })
-                setTextColor(R.id.wfServicio, when (c.estado) {
-                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFF9A9A9A.toInt()
-                })
-                setTextColor(R.id.wfCliente, when (c.estado) {
-                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFFFFFFFF.toInt()
-                })
-                setTextColor(R.id.wfHora, when (c.estado) {
-                    Cita.LLEGO -> 0xFF6FCF97.toInt(); Cita.CANCELADA -> 0xFFEB5757.toInt(); else -> 0xFFFFFFFF.toInt()
-                })
-                setOnClickFillInIntent(R.id.wfFila, Intent()) // tocar una cita abre la app
+            v.setTextViewText(R.id.wfHora, c.hora12.replace(" a. m.", "a").replace(" p. m.", "p"))
+            v.setTextColor(R.id.wfHora, color)
+            // ✓ hecha en verde · ✕ cancelada en rojo y tachada · pendiente en blanco
+            val nombre: CharSequence = when (estado) {
+                Cita.LLEGO -> "✓ ${c.cliente}"
+                Cita.CANCELADA -> SpannableString("✕ ${c.cliente}").apply { setSpan(StrikethroughSpan(), 2, length, 0) }
+                else -> c.cliente
             }
+            v.setTextViewText(R.id.wfCliente, nombre)
+            v.setTextColor(R.id.wfCliente, if (estado == Cita.PENDIENTE) 0xFFF4EFE4.toInt() else color)
+            v.setOnClickFillInIntent(R.id.wfFila, Intent()) // tocar una cita abre la app
+            return v
         }
 
-        override fun getCount() = filas.size
-        override fun getViewTypeCount() = 2
+        override fun getCount() = citas.size
+        override fun getViewTypeCount() = 1
         override fun getItemId(pos: Int) = pos.toLong()
         override fun hasStableIds() = false
         override fun getLoadingView(): RemoteViews? = null

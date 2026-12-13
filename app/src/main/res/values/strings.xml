@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Barbería Citas</string>
+    <string name="app_name">Barber Camaleón</string>
     <string-array name="servicios">
         <item>Corte</item>
         <item>Barba</item>
