@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Barbería Citas</string>
+    <string-array name="servicios">
+        <item>Corte</item>
+        <item>Barba</item>
+        <item>Corte + barba</item>
+        <item>Cejas</item>
+        <item>Tinte</item>
+        <item>Otro</item>
+    </string-array>
+</resources>
