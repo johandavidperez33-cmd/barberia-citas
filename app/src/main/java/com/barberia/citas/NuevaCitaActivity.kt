@@ -46,27 +46,51 @@ class NuevaCitaActivity : Activity() {
         findViewById<Button>(R.id.btnChats).setOnClickListener { elegirDeWhatsApp() }
     }
 
+    /** Busca el número en los contactos del celular y devuelve el nombre guardado ("" si no está). */
+    private fun nombreEnContactos(numero: String): String {
+        if (numero.isBlank() || checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return ""
+        return try {
+            val uri = android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode("+$numero"))
+            contentResolver.query(uri, arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) ?: "" else ""
+            } ?: ""
+        } catch (_: Exception) { "" }
+    }
+
     private fun elegirDeWhatsApp() {
         val a = Ajustes(this)
         if (a.clave.isBlank()) return aviso("Primero conecta el bot en ⚙️ Ajustes")
+        // Para mostrar el nombre con el que tienes guardada a la persona en tus contactos
+        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.READ_CONTACTS), 7)
         aviso("Buscando chats…")
         Thread {
             val lista = try { Envio.chats(a) } catch (e: Exception) { null }
             runOnUiThread {
                 if (lista == null) return@runOnUiThread aviso("No se pudo leer el WhatsApp. ¿Está conectado el bot?")
                 if (lista.length() == 0) return@runOnUiThread aviso("Todavía no hay chats. Aparecen cuando te escriben.")
+                // Solo chats privados: nunca grupos
                 val chats = (0 until lista.length()).map { lista.getJSONObject(it) }
-                val textos = chats.map { c ->
-                    val nombre = c.optString("nombre").ifBlank { "Sin nombre" }
-                    val num = c.optString("numero").let { if (it.isNotBlank()) "+$it" else "número oculto" }
-                    "$nombre · $num\n“${c.optString("texto").take(50)}”"
+                    .filter { Regex("@(s\\.whatsapp\\.net|lid)$").containsMatchIn(it.optString("jid")) }
+                if (chats.isEmpty()) return@runOnUiThread aviso("Todavía no hay chats. Aparecen cuando te escriben.")
+                // Nombre guardado: el de la agenda de WhatsApp o, si no, el de los contactos del celular
+                val guardados = chats.map { c -> c.optString("guardado").ifBlank { nombreEnContactos(c.optString("numero")) } }
+                val textos = chats.mapIndexed { i, c ->
+                    val num = c.optString("numero").let { if (it.isNotBlank()) "+$it" else "" }
+                    val g = guardados[i]
+                    val linea = when {
+                        g.isNotBlank() -> "👤 $g" + if (num.isNotBlank()) " · $num" else ""
+                        num.isNotBlank() -> "📵 No agregado · $num"
+                        else -> "📵 No agregado · ${c.optString("nombre").ifBlank { "número oculto" }}"
+                    }
+                    "$linea\n“${c.optString("texto").take(50)}”"
                 }.toTypedArray()
                 android.app.AlertDialog.Builder(this).setTitle("💬 Chats de WhatsApp").setItems(textos) { _, i ->
                     val c = chats[i]
                     // Si WhatsApp oculta el número, se guarda el chat (sirve igual para mandarle los mensajes)
                     findViewById<EditText>(R.id.edTelefono).setText(c.optString("numero").ifBlank { c.optString("jid") })
                     val nombre = findViewById<EditText>(R.id.edCliente)
-                    if (nombre.text.isBlank()) nombre.setText(c.optString("nombre"))
+                    if (nombre.text.isBlank() && guardados[i].isNotBlank()) nombre.setText(guardados[i])
                 }.show()
             }
         }.start()

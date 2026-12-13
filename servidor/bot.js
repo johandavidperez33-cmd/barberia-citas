@@ -46,6 +46,26 @@ const ARCHIVO_CHATS = path.join(__dirname, 'chats.json');
 let chats = {};
 try { chats = JSON.parse(fs.readFileSync(ARCHIVO_CHATS, 'utf8')) || {}; } catch { chats = {}; }
 let guardarChatsPronto = null;
+
+// 📇 Nombres con los que la barbería tiene guardados sus contactos en WhatsApp (jid → nombre)
+const ARCHIVO_CONTACTOS = path.join(__dirname, 'contactos.json');
+let contactos = {};
+try { contactos = JSON.parse(fs.readFileSync(ARCHIVO_CONTACTOS, 'utf8')) || {}; } catch { contactos = {}; }
+let guardarContactosPronto = null;
+function anotarContactos(lista) {
+    let cambio = false;
+    for (const c of lista || []) {
+        const nombre = c?.name; // "name" = nombre guardado en la agenda (notify es el que se puso la persona)
+        if (!nombre) continue;
+        for (const j of [c.id, c.lid, c.phoneNumber, c.jid]) {
+            if (typeof j === 'string' && /@(s\.whatsapp\.net|lid)$/.test(j) && contactos[j] !== nombre) { contactos[j] = nombre; cambio = true; }
+        }
+    }
+    if (!cambio) return;
+    clearTimeout(guardarContactosPronto);
+    guardarContactosPronto = setTimeout(() => fs.writeFile(ARCHIVO_CONTACTOS, JSON.stringify(contactos), () => {}), 3000);
+}
+const esChatPrivado = jid => /@(s\.whatsapp\.net|lid)$/.test(jid || '');
 function anotarChat(m) {
     const jid = m.key?.remoteJid || '';
     if (!/@(s\.whatsapp\.net|lid)$/.test(jid)) return;
@@ -139,9 +159,13 @@ async function conectar() {
         }
     });
     // Al vincular, WhatsApp manda los chats recientes: se anotan para la lista de la app
-    s.ev.on('messaging-history.set', ({ messages }) => {
+    s.ev.on('messaging-history.set', ({ messages, contacts }) => {
         for (const m of messages || []) { try { anotarChat(m); } catch {} }
+        try { anotarContactos(contacts); } catch {}
     });
+    // Nombres de la agenda de WhatsApp (llegan al conectar y cuando cambian)
+    s.ev.on('contacts.upsert', l => { try { anotarContactos(l); } catch {} });
+    s.ev.on('contacts.update', l => { try { anotarContactos(l); } catch {} });
 }
 
 async function pedirCodigo(numero) {
@@ -212,7 +236,10 @@ http.createServer(async (req, res) => {
         }
         if (req.method === 'GET' && ruta === '/textos') return json(res, 200, textos);
         if (req.method === 'GET' && ruta === '/chats') {
-            return json(res, 200, { chats: Object.values(chats).sort((a, b) => b.ts - a.ts).slice(0, 60) });
+            // Solo chats privados (nunca grupos). "guardado" = nombre en la agenda; vacío = no está agregado
+            const lista = Object.values(chats).filter(c => esChatPrivado(c.jid)).sort((a, b) => b.ts - a.ts).slice(0, 60)
+                .map(c => ({ ...c, guardado: contactos[c.jid] || (c.numero && contactos[c.numero + '@s.whatsapp.net']) || '' }));
+            return json(res, 200, { chats: lista });
         }
         return json(res, 404, { error: 'No existe.' });
     } catch (e) { return json(res, 400, { error: e.message }); }
