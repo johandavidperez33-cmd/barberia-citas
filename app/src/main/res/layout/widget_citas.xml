@@ -22,7 +22,7 @@
             android:background="@drawable/btn_widget_redondo" android:gravity="center" android:text="+"
             android:textColor="#0B0B0C" android:textStyle="bold" android:textSize="18sp" />
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#3A3122"
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:background="#3A3122"
         android:layout_marginTop="5dp" android:layout_marginBottom="2dp" />
     <!-- Lista: crece con las citas del día -->
     <ListView android:id="@+id/wLista" android:layout_width="match_parent" android:layout_height="0dp"
