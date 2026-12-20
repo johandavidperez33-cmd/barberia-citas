@@ -23,6 +23,8 @@ class NuevaCitaActivity : Activity() {
         super.onCreate(b)
         setContentView(R.layout.activity_nueva)
         Marco.aplicar(this)
+        // A las 11 p. m. la hora sugerida pasa a las 12 a. m.: entonces la fecha es mañana
+        if (hora.hour == 0) fecha = fecha.plusDays(1)
         intent.getStringExtra("fecha")?.let { fecha = LocalDate.parse(it) }
 
         val servicios = resources.getStringArray(R.array.servicios)

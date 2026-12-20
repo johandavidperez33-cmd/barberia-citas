@@ -116,7 +116,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) faltan.add(Manifest.permission.POST_NOTIFICATIONS)
         val pedir = faltan.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (pedir.isNotEmpty()) requestPermissions(pedir.toTypedArray(), 1)
-        if (!getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
+        if (Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
             try {
                 startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
             } catch (_: Exception) {}

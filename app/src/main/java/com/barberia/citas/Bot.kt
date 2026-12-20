@@ -53,7 +53,7 @@ object Bot {
 
     private fun alarma(ctx: Context, ms: Long, pi: PendingIntent) {
         val am = ctx.getSystemService(AlarmManager::class.java)
-        if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
     }
 
@@ -112,7 +112,7 @@ object Bot {
         nm.createNotificationChannel(NotificationChannel(CANAL, "Citas", NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         })
-        if (ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val wa = PendingIntent.getActivity(
             ctx, c.id.toInt() * 3 + aviso, intentWhatsApp(c, mensaje),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
